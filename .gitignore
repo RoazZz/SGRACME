@@ -99,3 +99,4 @@ $RECYCLE.BIN/
 *.bak
 *.swp
 logs/
+/src/sgracme/modelo/database.properties

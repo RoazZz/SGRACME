@@ -221,8 +221,12 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
             List<Asistencia> asistenciasDeHoy =
                     asistenciaDAO.obtenerAsistenciasPorEstudianteYFecha(
                             Sesion.getUsuarioAutenticado().getIdEstudiante(), LocalDate.now());
-            boolean hayEntrada = contieneTipo(asistenciasDeHoy, Asistencia.TIPO_ENTRADA);
-            boolean haySalida = contieneTipo(asistenciasDeHoy, Asistencia.TIPO_SALIDA);
+            boolean hayEntrada = false;
+            boolean haySalida = false;
+            for (Asistencia asistencia : asistenciasDeHoy) {
+                hayEntrada = hayEntrada || asistencia.isEntrada();
+                haySalida = haySalida || asistencia.isSalida();
+            }
 
             if (!hayEntrada) {
                 tipoPorRegistrar = Asistencia.TIPO_ENTRADA;
@@ -245,15 +249,6 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
             btnRegistrar.setDisable(true);
             avisarErrorDeBaseDeDatos("Falló la consulta de las asistencias del día.", excepcion);
         }
-    }
-
-    private boolean contieneTipo(List<Asistencia> asistencias, String tipo) {
-        for (Asistencia asistencia : asistencias) {
-            if (tipo.equals(asistencia.getTipo())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void avisarErrorDeBaseDeDatos(String detalle, SQLException excepcion) {

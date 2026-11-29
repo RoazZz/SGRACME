@@ -1,0 +1,28 @@
+# =========================================================
+# Plantilla de configuracion de la conexion a la base de datos
+# Sistema de Gestion de Residencias Academicas en la
+# Coordinacion Medica de Ensenanza (SGRACME)
+# =========================================================
+#
+# COMO USAR ESTA PLANTILLA
+#   1. Copia este archivo en la misma carpeta
+#      (src/sgracme/modelo/) con el nombre database.properties
+#   2. Sustituye los valores de db.user y db.password por los
+#      de tu propia instalacion de MySQL o XAMPP
+#   3. No subas tu database.properties al repositorio: el
+#      archivo .gitignore ya lo excluye para no exponer
+#      credenciales
+#
+# Este archivo de ejemplo no lo lee el programa. La clase
+# sgracme.modelo.ConexionBD carga unicamente database.properties
+# =========================================================
+
+# Controlador JDBC incluido en lib/mysql-connector-java-8.0.20.jar
+db.driver=com.mysql.cj.jdbc.Driver
+
+# Direccion del servidor, puerto y nombre del esquema
+db.url=jdbc:mysql://localhost:3306/sgracme?serverTimezone=America/Mexico_City
+
+# Credenciales de tu instalacion local
+db.user=root
+db.password=

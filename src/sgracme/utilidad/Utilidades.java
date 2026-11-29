@@ -3,13 +3,16 @@ package sgracme.utilidad;
 import java.io.UnsupportedEncodingException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Optional;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 
 /**
  * Proporciona métodos de utilidad para generar hashes SHA-256
  * y mostrar alertas simples en la interfaz.
  *
  * @author Alejandro González Lara
+ * @author Ignacio Calixto León
  */
 public class Utilidades {
     
@@ -39,6 +42,15 @@ public class Utilidades {
         alerta.setHeaderText(null);
         alerta.setContentText(contenido);
         alerta.showAndWait();
+    }
+
+    public static boolean mostrarAlertaConfirmacion(String titulo, String contenido){
+        Alert alerta = new Alert(Alert.AlertType.CONFIRMATION);
+        alerta.setTitle(titulo);
+        alerta.setHeaderText(null);
+        alerta.setContentText(contenido);
+        Optional<ButtonType> respuesta = alerta.showAndWait();
+        return respuesta.isPresent() && respuesta.get() == ButtonType.OK;
     }
     
 }

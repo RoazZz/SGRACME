@@ -40,6 +40,9 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     private static final String TITULO_REGISTRO_ESTUDIANTE =
             "SGRACME - Registro de estudiante";
     private static final String TITULO_BUSQUEDA_ESTUDIANTE = "SGRACME - Buscar estudiante";
+    private static final String VISTA_CONSULTA_AREA_CLINICA =
+            "/sgracme/gui/vista/FXMLConsultaAreaClinica.fxml";
+    private static final String TITULO_AREAS_CLINICAS = "SGRACME - Áreas clínicas";
     private static final String TITULO_ERROR = "Error";
     private static final String MENSAJE_ERROR_VISTA =
             "No se pudo abrir la pantalla de inicio de sesión. Por favor, inténtelo más tarde.";
@@ -55,12 +58,15 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     @FXML
     private Button btnEditarEstudiante;
     @FXML
+    private Button btnConsultarAreasClinicas;
+    @FXML
     private Button btnCerrarSesion;
 
     @Override
     public void initialize(URL url, ResourceBundle recursos) {
         btnRegistrarEstudiante.setVisible(false);
         btnEditarEstudiante.setVisible(false);
+        btnConsultarAreasClinicas.setVisible(false);
         if (!Sesion.hayUsuarioAutenticado()) {
             return;
         }
@@ -68,9 +74,10 @@ public class FXMLMenuPrincipalControlador implements Initializable {
         SesionUsuario usuario = Sesion.getUsuarioAutenticado();
         lblBienvenida.setText(String.format(FORMATO_BIENVENIDA, usuario.getNombreCompleto()));
         lblRol.setText(String.format(FORMATO_ROL, usuario.getNombreRol()));
-        boolean gestionaEstudiantes = puedeGestionarEstudiantes(usuario.getNombreRol());
-        btnRegistrarEstudiante.setVisible(gestionaEstudiantes);
-        btnEditarEstudiante.setVisible(gestionaEstudiantes);
+        boolean esPersonalDeGestion = esCoordinadorOAdministrativo(usuario.getNombreRol());
+        btnRegistrarEstudiante.setVisible(esPersonalDeGestion);
+        btnEditarEstudiante.setVisible(esPersonalDeGestion);
+        btnConsultarAreasClinicas.setVisible(esPersonalDeGestion);
     }
 
     @FXML
@@ -81,6 +88,11 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     @FXML
     private void editarEstudiante(ActionEvent evento) {
         irALaVista(VISTA_BUSQUEDA_ESTUDIANTE, TITULO_BUSQUEDA_ESTUDIANTE);
+    }
+
+    @FXML
+    private void consultarAreasClinicas(ActionEvent evento) {
+        irALaVista(VISTA_CONSULTA_AREA_CLINICA, TITULO_AREAS_CLINICAS);
     }
 
     private void irALaVista(String rutaDeLaVista, String titulo) {
@@ -96,7 +108,7 @@ public class FXMLMenuPrincipalControlador implements Initializable {
         }
     }
 
-    private boolean puedeGestionarEstudiantes(String nombreRol) {
+    private boolean esCoordinadorOAdministrativo(String nombreRol) {
         return Rol.NOMBRE_COORDINADOR.equals(nombreRol)
                 || Rol.NOMBRE_PERSONAL_ADMINISTRATIVO.equals(nombreRol);
     }

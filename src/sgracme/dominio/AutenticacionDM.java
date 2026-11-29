@@ -41,16 +41,6 @@ public class AutenticacionDM {
     private int bloqueosAplicados;
     private LocalDateTime finDelBloqueo;
 
-    /**
-     * Valida las credenciales recibidas y devuelve la sesión del usuario.
-     *
-     * @param nombreUsuario nombre de usuario capturado
-     * @param contrasenia contraseña capturada, sin cifrar
-     * @return la sesión del usuario, o un valor vacío si las credenciales no coinciden
-     * @throws SQLException si falla la consulta a la base de datos
-     * @throws IllegalArgumentException si alguno de los campos viene vacío
-     * @throws IllegalStateException si la cuenta está bloqueada, inactiva o sin perfil
-     */
     public Optional<SesionUsuario> iniciarSesion(String nombreUsuario, String contrasenia)
             throws SQLException {
         validarQueNoEsteBloqueada();
@@ -68,11 +58,6 @@ public class AutenticacionDM {
         return sesion;
     }
 
-    /**
-     * Indica cuántos intentos le quedan al usuario antes de que se bloquee la cuenta.
-     *
-     * @return el número de intentos restantes
-     */
     public int getIntentosRestantes() {
         return MAXIMO_INTENTOS_FALLIDOS - intentosFallidos;
     }

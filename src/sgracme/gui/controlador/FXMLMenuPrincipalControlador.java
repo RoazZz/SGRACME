@@ -15,6 +15,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.stage.Stage;
+import sgracme.dominio.pojo.Rol;
 import sgracme.dominio.pojo.SesionUsuario;
 import sgracme.utilidad.Sesion;
 import sgracme.utilidad.Utilidades;
@@ -31,7 +32,11 @@ public class FXMLMenuPrincipalControlador implements Initializable {
             Logger.getLogger(FXMLMenuPrincipalControlador.class.getName());
 
     private static final String VISTA_INICIO_SESION = "/sgracme/gui/vista/FXMLInicioSesion.fxml";
+    private static final String VISTA_REGISTRO_ESTUDIANTE =
+            "/sgracme/gui/vista/FXMLRegistroEstudiante.fxml";
     private static final String TITULO_INICIO_SESION = "SGRACME - Inicio de sesión";
+    private static final String TITULO_REGISTRO_ESTUDIANTE =
+            "SGRACME - Registro de estudiante";
     private static final String TITULO_ERROR = "Error";
     private static final String MENSAJE_ERROR_VISTA =
             "No se pudo abrir la pantalla de inicio de sesión. Por favor, inténtelo más tarde.";
@@ -43,10 +48,13 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     @FXML
     private Label lblRol;
     @FXML
+    private Button btnRegistrarEstudiante;
+    @FXML
     private Button btnCerrarSesion;
 
     @Override
     public void initialize(URL url, ResourceBundle recursos) {
+        btnRegistrarEstudiante.setVisible(false);
         if (!Sesion.hayUsuarioAutenticado()) {
             return;
         }
@@ -54,6 +62,27 @@ public class FXMLMenuPrincipalControlador implements Initializable {
         SesionUsuario usuario = Sesion.getUsuarioAutenticado();
         lblBienvenida.setText(String.format(FORMATO_BIENVENIDA, usuario.getNombreCompleto()));
         lblRol.setText(String.format(FORMATO_ROL, usuario.getNombreRol()));
+        btnRegistrarEstudiante.setVisible(puedeGestionarEstudiantes(usuario.getNombreRol()));
+    }
+
+    @FXML
+    private void registrarEstudiante(ActionEvent evento) {
+        try {
+            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_REGISTRO_ESTUDIANTE));
+            Stage escenario = (Stage) btnRegistrarEstudiante.getScene().getWindow();
+            escenario.setScene(new Scene(vista));
+            escenario.setTitle(TITULO_REGISTRO_ESTUDIANTE);
+        } catch (IOException excepcion) {
+            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el registro de estudiante.",
+                    excepcion);
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
+                    Alert.AlertType.ERROR);
+        }
+    }
+
+    private boolean puedeGestionarEstudiantes(String nombreRol) {
+        return Rol.NOMBRE_COORDINADOR.equals(nombreRol)
+                || Rol.NOMBRE_PERSONAL_ADMINISTRATIVO.equals(nombreRol);
     }
 
     @FXML

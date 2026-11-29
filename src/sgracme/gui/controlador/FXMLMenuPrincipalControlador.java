@@ -34,9 +34,12 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     private static final String VISTA_INICIO_SESION = "/sgracme/gui/vista/FXMLInicioSesion.fxml";
     private static final String VISTA_REGISTRO_ESTUDIANTE =
             "/sgracme/gui/vista/FXMLRegistroEstudiante.fxml";
+    private static final String VISTA_BUSQUEDA_ESTUDIANTE =
+            "/sgracme/gui/vista/FXMLBusquedaEstudiante.fxml";
     private static final String TITULO_INICIO_SESION = "SGRACME - Inicio de sesión";
     private static final String TITULO_REGISTRO_ESTUDIANTE =
             "SGRACME - Registro de estudiante";
+    private static final String TITULO_BUSQUEDA_ESTUDIANTE = "SGRACME - Buscar estudiante";
     private static final String TITULO_ERROR = "Error";
     private static final String MENSAJE_ERROR_VISTA =
             "No se pudo abrir la pantalla de inicio de sesión. Por favor, inténtelo más tarde.";
@@ -50,11 +53,14 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     @FXML
     private Button btnRegistrarEstudiante;
     @FXML
+    private Button btnEditarEstudiante;
+    @FXML
     private Button btnCerrarSesion;
 
     @Override
     public void initialize(URL url, ResourceBundle recursos) {
         btnRegistrarEstudiante.setVisible(false);
+        btnEditarEstudiante.setVisible(false);
         if (!Sesion.hayUsuarioAutenticado()) {
             return;
         }
@@ -62,19 +68,29 @@ public class FXMLMenuPrincipalControlador implements Initializable {
         SesionUsuario usuario = Sesion.getUsuarioAutenticado();
         lblBienvenida.setText(String.format(FORMATO_BIENVENIDA, usuario.getNombreCompleto()));
         lblRol.setText(String.format(FORMATO_ROL, usuario.getNombreRol()));
-        btnRegistrarEstudiante.setVisible(puedeGestionarEstudiantes(usuario.getNombreRol()));
+        boolean gestionaEstudiantes = puedeGestionarEstudiantes(usuario.getNombreRol());
+        btnRegistrarEstudiante.setVisible(gestionaEstudiantes);
+        btnEditarEstudiante.setVisible(gestionaEstudiantes);
     }
 
     @FXML
     private void registrarEstudiante(ActionEvent evento) {
+        irALaVista(VISTA_REGISTRO_ESTUDIANTE, TITULO_REGISTRO_ESTUDIANTE);
+    }
+
+    @FXML
+    private void editarEstudiante(ActionEvent evento) {
+        irALaVista(VISTA_BUSQUEDA_ESTUDIANTE, TITULO_BUSQUEDA_ESTUDIANTE);
+    }
+
+    private void irALaVista(String rutaDeLaVista, String titulo) {
         try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_REGISTRO_ESTUDIANTE));
-            Stage escenario = (Stage) btnRegistrarEstudiante.getScene().getWindow();
+            Parent vista = FXMLLoader.load(getClass().getResource(rutaDeLaVista));
+            Stage escenario = (Stage) btnCerrarSesion.getScene().getWindow();
             escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_REGISTRO_ESTUDIANTE);
+            escenario.setTitle(titulo);
         } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el registro de estudiante.",
-                    excepcion);
+            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la siguiente pantalla.", excepcion);
             Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
                     Alert.AlertType.ERROR);
         }

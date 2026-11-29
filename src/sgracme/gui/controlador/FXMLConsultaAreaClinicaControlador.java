@@ -39,6 +39,9 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
 
     private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
     private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
+    private static final String VISTA_ASIGNACION_AREA_CLINICA =
+            "/sgracme/gui/vista/FXMLAsignacionAreaClinica.fxml";
+    private static final String TITULO_ASIGNACION = "SGRACME - Asignar estudiantes";
     private static final String TITULO_AREAS_CLINICAS = "Áreas clínicas";
     private static final String TITULO_ERROR = "Error";
 
@@ -46,9 +49,11 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
             "No se pudo completar la acción. Error al intentar conectar con la base de datos. "
             + "Por favor, inténtelo más tarde.";
     private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir el menú principal. Por favor, inténtelo más tarde.";
+            "No se pudo abrir la siguiente pantalla. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_SIN_AREAS_CLINICAS =
             "Actualmente no hay áreas clínicas registradas en el sistema.";
+    private static final String MENSAJE_SIN_SELECCION =
+            "Selecciona un área clínica de la tabla.";
 
     @FXML
     private TextField tfNombre;
@@ -80,6 +85,33 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
                     areaClinicaDAO.buscarAreasClinicasPorNombre(tfNombre.getText().trim()));
         } catch (SQLException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la búsqueda de áreas clínicas.", excepcion);
+        }
+    }
+
+    @FXML
+    private void asignarEstudiantes(ActionEvent evento) {
+        AreaClinica seleccionada = tvAreasClinicas.getSelectionModel().getSelectedItem();
+        if (seleccionada == null) {
+            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS, MENSAJE_SIN_SELECCION,
+                    Alert.AlertType.WARNING);
+            return;
+        }
+
+        try {
+            FXMLLoader cargador =
+                    new FXMLLoader(getClass().getResource(VISTA_ASIGNACION_AREA_CLINICA));
+            Parent vista = cargador.load();
+            FXMLAsignacionAreaClinicaControlador controlador = cargador.getController();
+            controlador.inicializarValores(seleccionada);
+
+            Stage escenario = (Stage) btnRegresar.getScene().getWindow();
+            escenario.setScene(new Scene(vista));
+            escenario.setTitle(TITULO_ASIGNACION);
+        } catch (IOException excepcion) {
+            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la asignación de estudiantes.",
+                    excepcion);
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
+                    Alert.AlertType.ERROR);
         }
     }
 

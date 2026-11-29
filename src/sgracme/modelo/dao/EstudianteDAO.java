@@ -33,6 +33,11 @@ public class EstudianteDAO implements IEstudianteRepositorio {
 
     private static final String ORDENAR_ESTUDIANTES = " ORDER BY matricula, id_estudiante";
 
+    private static final String FILTRAR_SIN_AREA_CLINICA =
+            " WHERE estado = 'activo' AND NOT EXISTS ("
+            + "SELECT 1 FROM residencia "
+            + "WHERE residencia.id_estudiante = estudiante.id_estudiante)";
+
     private static final String EDITAR_ESTUDIANTE =
             "UPDATE estudiante "
             + "SET nombre = ?, apellido_paterno = ?, apellido_materno = ?, correo = ?, "
@@ -129,6 +134,15 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     public List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idPersonal)
             throws SQLException {
         throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
+    }
+
+    @Override
+    public List<Estudiante> obtenerEstudiantesDisponiblesParaAreaClinica() throws SQLException {
+        String consulta = CONSULTAR_ESTUDIANTES + FILTRAR_SIN_AREA_CLINICA + ORDENAR_ESTUDIANTES;
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+            return leerEstudiantes(sentencia);
+        }
     }
 
     @Override

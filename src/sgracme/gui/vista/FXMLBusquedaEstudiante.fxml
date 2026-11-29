@@ -29,6 +29,7 @@
         </columns>
       </TableView>
 
+      <Button fx:id="btnAsistenciaExtemporanea" layoutX="150.0" layoutY="405.0" mnemonicParsing="false" onAction="#registrarAsistenciaExtemporanea" prefHeight="32.0" prefWidth="220.0" text="Asistencia extemporánea" />
       <Button layoutX="390.0" layoutY="405.0" mnemonicParsing="false" onAction="#regresar" prefHeight="32.0" prefWidth="120.0" text="Regresar" />
       <Button fx:id="btnEditar" layoutX="530.0" layoutY="405.0" mnemonicParsing="false" onAction="#editar" prefHeight="32.0" prefWidth="120.0" text="Editar" />
    </children>

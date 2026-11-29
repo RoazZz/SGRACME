@@ -23,7 +23,9 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
 import sgracme.dominio.pojo.Estudiante;
+import sgracme.dominio.pojo.Rol;
 import sgracme.modelo.dao.EstudianteDAO;
+import sgracme.utilidad.Sesion;
 import sgracme.utilidad.Utilidades;
 
 /**
@@ -42,6 +44,10 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
             "/sgracme/gui/vista/FXMLRegistroEstudiante.fxml";
     private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
     private static final String TITULO_EDICION = "SGRACME - Edición de estudiante";
+    private static final String VISTA_ASISTENCIA_EXTEMPORANEA =
+            "/sgracme/gui/vista/FXMLRegistroAsistenciaExtemporanea.fxml";
+    private static final String TITULO_ASISTENCIA_EXTEMPORANEA =
+            "SGRACME - Asistencia extemporánea";
     private static final String TITULO_BUSQUEDA = "Buscar estudiante";
     private static final String TITULO_ERROR = "Error";
 
@@ -69,6 +75,8 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
     private TableColumn<Estudiante, Estudiante.Estado> colEstado;
     @FXML
     private Button btnEditar;
+    @FXML
+    private Button btnAsistenciaExtemporanea;
 
     private final IEstudianteRepositorio estudianteDAO = new EstudianteDAO();
 
@@ -79,6 +87,13 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
         colApellidoPaterno.setCellValueFactory(new PropertyValueFactory<>("apellidoPaterno"));
         colCorreo.setCellValueFactory(new PropertyValueFactory<>("correo"));
         colEstado.setCellValueFactory(new PropertyValueFactory<>("estado"));
+        btnAsistenciaExtemporanea.setVisible(esCoordinador());
+    }
+
+    private boolean esCoordinador() {
+        return Sesion.hayUsuarioAutenticado()
+                && Rol.NOMBRE_COORDINADOR.equals(
+                        Sesion.getUsuarioAutenticado().getNombreRol());
     }
 
     @FXML
@@ -118,6 +133,33 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
             escenario.setTitle(TITULO_EDICION);
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la edición de estudiante.",
+                    excepcion);
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
+                    Alert.AlertType.ERROR);
+        }
+    }
+
+    @FXML
+    private void registrarAsistenciaExtemporanea(ActionEvent evento) {
+        Estudiante seleccionado = tvEstudiantes.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            Utilidades.mostrarAlertaSimple(TITULO_BUSQUEDA, MENSAJE_SIN_SELECCION,
+                    Alert.AlertType.WARNING);
+            return;
+        }
+
+        try {
+            FXMLLoader cargador =
+                    new FXMLLoader(getClass().getResource(VISTA_ASISTENCIA_EXTEMPORANEA));
+            Parent vista = cargador.load();
+            FXMLRegistroAsistenciaExtemporaneaControlador controlador = cargador.getController();
+            controlador.inicializarValores(seleccionado);
+
+            Stage escenario = (Stage) btnEditar.getScene().getWindow();
+            escenario.setScene(new Scene(vista));
+            escenario.setTitle(TITULO_ASISTENCIA_EXTEMPORANEA);
+        } catch (IOException excepcion) {
+            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la asistencia extemporánea.",
                     excepcion);
             Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
                     Alert.AlertType.ERROR);

@@ -6,11 +6,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import sgracme.dominio.contrato.IResidenciaRepositorio;
+import sgracme.dominio.pojo.Residencia;
 import sgracme.modelo.ConexionBD;
 
 /**
@@ -32,8 +32,9 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
             "SELECT id_estudiante FROM residencia";
 
     private static final String REGISTRAR_RESIDENCIA =
-            "INSERT INTO residencia (fecha_inicio, fecha_fin, id_estudiante, id_area_clinica) "
-            + "VALUES (?, ?, ?, ?)";
+            "INSERT INTO residencia "
+            + "(fecha_inicio, fecha_fin, calificacion, id_estudiante, id_area_clinica) "
+            + "VALUES (?, ?, ?, ?, ?)";
 
     @Override
     public int contarEstudiantesPorAreaClinica(int idAreaClinica) throws SQLException {
@@ -49,10 +50,11 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
     }
 
     @Override
-    public void registrarResidencias(int idAreaClinica, List<Integer> idsEstudiantes,
-            LocalDate fechaInicio, LocalDate fechaFin) throws SQLException {
-        validarParametros(idAreaClinica, fechaInicio, fechaFin);
+    public void registrarResidencias(List<Integer> idsEstudiantes, Residencia residencia)
+            throws SQLException {
+        validarResidencia(residencia);
         Set<Integer> seleccion = validarSeleccion(idsEstudiantes);
+        int idAreaClinica = residencia.getIdAreaClinica();
 
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             conexion.setAutoCommit(false);
@@ -60,7 +62,7 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
                 // El bloqueo serializa las asignaciones que usan este DAO para la misma área.
                 int limite = obtenerLimiteConBloqueo(conexion, idAreaClinica);
                 validarCuposYDuplicados(conexion, idAreaClinica, seleccion, limite);
-                insertarResidencias(conexion, idAreaClinica, seleccion, fechaInicio, fechaFin);
+                insertarResidencias(conexion, seleccion, residencia);
                 conexion.commit();
             } catch (SQLException | RuntimeException excepcion) {
                 try {
@@ -73,12 +75,13 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
         }
     }
 
-    private void validarParametros(int idAreaClinica, LocalDate fechaInicio, LocalDate fechaFin) {
-        if (idAreaClinica <= 0 || fechaInicio == null || fechaFin == null) {
+    private void validarResidencia(Residencia residencia) {
+        if (residencia == null || residencia.getIdAreaClinica() <= 0
+                || residencia.getFechaInicio() == null || residencia.getFechaFin() == null) {
             throw new IllegalArgumentException(
                     "Se requiere un área clínica y las fechas de la residencia.");
         }
-        if (!fechaFin.isAfter(fechaInicio)) {
+        if (!residencia.getFechaFin().isAfter(residencia.getFechaInicio())) {
             throw new IllegalArgumentException(
                     "La fecha de fin debe ser posterior a la fecha de inicio.");
         }
@@ -139,16 +142,16 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
         }
     }
 
-    private void insertarResidencias(Connection conexion, int idAreaClinica,
-            Set<Integer> seleccion, LocalDate fechaInicio, LocalDate fechaFin)
-            throws SQLException {
+    private void insertarResidencias(Connection conexion, Set<Integer> seleccion,
+            Residencia residencia) throws SQLException {
         try (PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_RESIDENCIA,
                 Statement.RETURN_GENERATED_KEYS)) {
-            sentencia.setDate(1, Date.valueOf(fechaInicio));
-            sentencia.setDate(2, Date.valueOf(fechaFin));
-            sentencia.setInt(4, idAreaClinica);
+            sentencia.setDate(1, Date.valueOf(residencia.getFechaInicio()));
+            sentencia.setDate(2, Date.valueOf(residencia.getFechaFin()));
+            sentencia.setBigDecimal(3, residencia.getCalificacion());
+            sentencia.setInt(5, residencia.getIdAreaClinica());
             for (int idEstudiante : seleccion) {
-                sentencia.setInt(3, idEstudiante);
+                sentencia.setInt(4, idEstudiante);
                 sentencia.addBatch();
             }
 

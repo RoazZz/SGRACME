@@ -1,9 +1,9 @@
 package sgracme.gui.controlador;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.URL;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -23,12 +23,14 @@ import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
 import sgracme.dominio.contrato.IResidenciaRepositorio;
 import sgracme.dominio.pojo.AreaClinica;
 import sgracme.dominio.pojo.Estudiante;
+import sgracme.dominio.pojo.Residencia;
 import sgracme.modelo.dao.EstudianteDAO;
 import sgracme.modelo.dao.ResidenciaDAO;
 import sgracme.utilidad.Utilidades;
@@ -61,6 +63,12 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
             "Selecciona al menos un estudiante de la tabla.";
     private static final String MENSAJE_FECHAS_REQUERIDAS =
             "Faltan campos por llenar. Indica la fecha de inicio y la fecha de fin.";
+    private static final String MENSAJE_FECHAS_INVALIDAS =
+            "La fecha de fin debe ser posterior a la fecha de inicio. Por favor, corrobora la "
+            + "información.";
+    private static final String MENSAJE_CALIFICACION_INVALIDA =
+            "La calificación debe ser un número entre 0 y 10. Déjala vacía si la residencia "
+            + "aún no concluye.";
     private static final String MENSAJE_CUPO_INSUFICIENTE =
             "La cantidad de estudiantes seleccionados excede el cupo disponible del área. "
             + "Por favor, reduzca su selección.";
@@ -80,6 +88,8 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     @FXML
     private DatePicker dpFechaFin;
     @FXML
+    private TextField tfCalificacion;
+    @FXML
     private TableView<Estudiante> tvEstudiantes;
     @FXML
     private TableColumn<Estudiante, String> colMatricula;
@@ -91,6 +101,9 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     private TableColumn<Estudiante, String> colCorreo;
     @FXML
     private Button btnAsignar;
+
+    private static final BigDecimal CALIFICACION_MINIMA = BigDecimal.ZERO;
+    private static final BigDecimal CALIFICACION_MAXIMA = BigDecimal.TEN;
 
     private final IEstudianteRepositorio estudianteDAO = new EstudianteDAO();
     private final IResidenciaRepositorio residenciaDAO = new ResidenciaDAO();
@@ -127,13 +140,54 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
                     Alert.AlertType.WARNING);
             return;
         }
+        if (!dpFechaFin.getValue().isAfter(dpFechaInicio.getValue())) {
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_FECHAS_INVALIDAS,
+                    Alert.AlertType.WARNING);
+            return;
+        }
         if (seleccionados.size() > cupoDisponible) {
             Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_CUPO_INSUFICIENTE,
                     Alert.AlertType.WARNING);
             return;
         }
 
-        registrarResidencias(seleccionados);
+        Residencia residencia = armarResidencia();
+        if (residencia == null) {
+            return;
+        }
+        registrarResidencias(seleccionados, residencia);
+    }
+
+    private Residencia armarResidencia() {
+        BigDecimal calificacion;
+        try {
+            calificacion = leerCalificacion();
+        } catch (NumberFormatException excepcion) {
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_CALIFICACION_INVALIDA,
+                    Alert.AlertType.WARNING);
+            return null;
+        }
+
+        Residencia residencia = new Residencia();
+        residencia.setIdAreaClinica(areaClinica.getIdAreaClinica());
+        residencia.setFechaInicio(dpFechaInicio.getValue());
+        residencia.setFechaFin(dpFechaFin.getValue());
+        residencia.setCalificacion(calificacion);
+        return residencia;
+    }
+
+    private BigDecimal leerCalificacion() {
+        String capturada = tfCalificacion.getText().trim();
+        if (capturada.isEmpty()) {
+            return null;
+        }
+
+        BigDecimal calificacion = new BigDecimal(capturada);
+        if (calificacion.compareTo(CALIFICACION_MINIMA) < 0
+                || calificacion.compareTo(CALIFICACION_MAXIMA) > 0) {
+            throw new NumberFormatException("La calificación está fuera del rango permitido.");
+        }
+        return calificacion;
     }
 
     @FXML
@@ -143,17 +197,14 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
         }
     }
 
-    private void registrarResidencias(List<Estudiante> seleccionados) {
+    private void registrarResidencias(List<Estudiante> seleccionados, Residencia residencia) {
         List<Integer> idsEstudiantes = new ArrayList<>();
         for (Estudiante estudiante : seleccionados) {
             idsEstudiantes.add(estudiante.getIdEstudiante());
         }
 
-        LocalDate fechaInicio = dpFechaInicio.getValue();
-        LocalDate fechaFin = dpFechaFin.getValue();
         try {
-            residenciaDAO.registrarResidencias(areaClinica.getIdAreaClinica(), idsEstudiantes,
-                    fechaInicio, fechaFin);
+            residenciaDAO.registrarResidencias(idsEstudiantes, residencia);
             Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_EXITO,
                     Alert.AlertType.INFORMATION);
             regresar();

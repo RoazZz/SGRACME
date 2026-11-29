@@ -1,8 +1,8 @@
 package sgracme.dominio.contrato;
 
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.List;
+import sgracme.dominio.pojo.Residencia;
 
 /**
  * Define las operaciones de acceso a las residencias que los estudiantes
@@ -14,6 +14,6 @@ public interface IResidenciaRepositorio {
 
     int contarEstudiantesPorAreaClinica(int idAreaClinica) throws SQLException;
 
-    void registrarResidencias(int idAreaClinica, List<Integer> idsEstudiantes,
-            LocalDate fechaInicio, LocalDate fechaFin) throws SQLException;
+    void registrarResidencias(List<Integer> idsEstudiantes, Residencia residencia)
+            throws SQLException;
 }

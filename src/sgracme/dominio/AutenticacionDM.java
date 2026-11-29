@@ -1,7 +1,6 @@
 package sgracme.dominio;
 
 import java.sql.SQLException;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import sgracme.dominio.contrato.IAutenticacionRepositorio;
@@ -19,26 +18,16 @@ import sgracme.utilidad.Utilidades;
 public class AutenticacionDM {
 
     private static final int MAXIMO_INTENTOS_FALLIDOS = 3;
-    private static final int MINUTOS_DEL_PRIMER_BLOQUEO = 15;
-    private static final int MINUTOS_DEL_BLOQUEO_REINCIDENTE = 30;
+    private static final int MINUTOS_DE_BLOQUEO = 5;
 
-    private static final String MENSAJE_CAMPOS_VACIOS =
-            "Faltan campos por llenar.";
+    private static final String MENSAJE_CAMPOS_VACIOS = "Faltan campos por llenar.";
     private static final String MENSAJE_BLOQUEO =
-            "La cuenta está bloqueada temporalmente. Inténtalo de nuevo en %d minutos.";
-    private static final String MENSAJE_BLOQUEO_INMEDIATO =
-            "La cuenta está bloqueada temporalmente. Inténtalo de nuevo en menos de un minuto.";
-    private static final String MENSAJE_CUENTA_INACTIVA =
-            "La cuenta está inactiva, por lo que no puede acceder al sistema. "
-            + "Acuda con el coordinador.";
-    private static final String MENSAJE_CUENTA_SIN_PERFIL =
-            "La cuenta no tiene un estudiante o un personal asociado. "
-            + "Acuda con el coordinador.";
+            "Credenciales incorrectas. Ha superado el límite de intentos, vuelva a "
+            + "intentarlo después de %d minutos.";
 
     private final IAutenticacionRepositorio autenticacionDAO = new AutenticacionDAO();
 
     private int intentosFallidos;
-    private int bloqueosAplicados;
     private LocalDateTime finDelBloqueo;
 
     public Optional<SesionUsuario> iniciarSesion(String nombreUsuario, String contrasenia)
@@ -48,18 +37,19 @@ public class AutenticacionDM {
 
         Optional<SesionUsuario> sesion = autenticacionDAO.autenticar(nombreUsuario,
                 Utilidades.generarCifradoSHA256(contrasenia));
-        if (!sesion.isPresent()) {
+        // El CU-26 responde igual ante credenciales erróneas y cuentas inactivas,
+        // para no revelar que la cuenta existe.
+        if (!sesion.isPresent() || !esCuentaUtilizable(sesion.get())) {
             registrarIntentoFallido();
             return Optional.empty();
         }
 
-        validarCuenta(sesion.get());
         reiniciarIntentos();
         return sesion;
     }
 
-    public int getIntentosRestantes() {
-        return MAXIMO_INTENTOS_FALLIDOS - intentosFallidos;
+    public int getMinutosDeBloqueo() {
+        return MINUTOS_DE_BLOQUEO;
     }
 
     private void validarQueNoEsteBloqueada() {
@@ -74,11 +64,7 @@ public class AutenticacionDM {
             return;
         }
 
-        long minutosRestantes = Duration.between(momentoActual, finDelBloqueo).toMinutes();
-        if (minutosRestantes <= 0) {
-            throw new IllegalStateException(MENSAJE_BLOQUEO_INMEDIATO);
-        }
-        throw new IllegalStateException(String.format(MENSAJE_BLOQUEO, minutosRestantes));
+        throw new IllegalStateException(String.format(MENSAJE_BLOQUEO, MINUTOS_DE_BLOQUEO));
     }
 
     private void validarCamposObligatorios(String nombreUsuario, String contrasenia) {
@@ -88,13 +74,9 @@ public class AutenticacionDM {
         }
     }
 
-    private void validarCuenta(SesionUsuario sesion) {
-        if (sesion.getIdEstudiante() == null && sesion.getIdPersonal() == null) {
-            throw new IllegalStateException(MENSAJE_CUENTA_SIN_PERFIL);
-        }
-        if (!sesion.isActivo()) {
-            throw new IllegalStateException(MENSAJE_CUENTA_INACTIVA);
-        }
+    private boolean esCuentaUtilizable(SesionUsuario sesion) {
+        return sesion.isActivo()
+                && (sesion.getIdEstudiante() != null || sesion.getIdPersonal() != null);
     }
 
     private void registrarIntentoFallido() {
@@ -103,19 +85,13 @@ public class AutenticacionDM {
             return;
         }
 
-        // El segundo bloqueo y los siguientes duran más porque el ERS castiga la reincidencia.
-        int minutosDeBloqueo = bloqueosAplicados == 0
-                ? MINUTOS_DEL_PRIMER_BLOQUEO
-                : MINUTOS_DEL_BLOQUEO_REINCIDENTE;
-        finDelBloqueo = LocalDateTime.now().plusMinutes(minutosDeBloqueo);
-        bloqueosAplicados++;
+        finDelBloqueo = LocalDateTime.now().plusMinutes(MINUTOS_DE_BLOQUEO);
         intentosFallidos = 0;
-        throw new IllegalStateException(String.format(MENSAJE_BLOQUEO, minutosDeBloqueo));
+        throw new IllegalStateException(String.format(MENSAJE_BLOQUEO, MINUTOS_DE_BLOQUEO));
     }
 
     private void reiniciarIntentos() {
         intentosFallidos = 0;
-        bloqueosAplicados = 0;
         finDelBloqueo = null;
     }
 }

@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javafx.animation.PauseTransition;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -19,6 +20,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import sgracme.dominio.AutenticacionDM;
 import sgracme.dominio.pojo.SesionUsuario;
 import sgracme.utilidad.Sesion;
@@ -37,14 +39,15 @@ public class FXMLInicioSesionControlador implements Initializable {
 
     private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
     private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
-    private static final String TITULO_ACCESO_DENEGADO = "Acceso denegado";
+    private static final String TITULO_INICIO_SESION = "Inicio de sesión";
     private static final String TITULO_ERROR = "Error";
     private static final String MENSAJE_ERROR_BASE_DATOS =
             "Error al intentar conectar con la base de datos. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_ERROR_VISTA =
             "No se pudo abrir el menú principal. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_CREDENCIALES_INVALIDAS =
-            "Usuario o contraseña incorrectos. Te quedan %d intentos.";
+            "El usuario o contraseña son incorrectos. Vuelva a intentarlo.";
+    private static final String FORMATO_BIENVENIDA = "Bienvenido %s";
 
     @FXML
     private TextField tfNombreUsuario;
@@ -74,16 +77,16 @@ public class FXMLInicioSesionControlador implements Initializable {
             Optional<SesionUsuario> sesion =
                     autenticacionDM.iniciarSesion(nombreUsuario, contrasenia);
             if (sesion.isPresent()) {
-                Sesion.iniciarSesion(sesion.get());
-                irAlMenuPrincipal();
+                darLaBienvenida(sesion.get());
                 return;
             }
             mostrarCredencialesInvalidas();
         } catch (IllegalArgumentException excepcion) {
             mostrarCamposVacios(nombreUsuario, contrasenia);
-        } catch (IllegalStateException excepcion) {
-            Utilidades.mostrarAlertaSimple(TITULO_ACCESO_DENEGADO, excepcion.getMessage(),
+            Utilidades.mostrarAlertaSimple(TITULO_INICIO_SESION, excepcion.getMessage(),
                     Alert.AlertType.WARNING);
+        } catch (IllegalStateException excepcion) {
+            bloquearInicioDeSesion(excepcion.getMessage());
         } catch (SQLException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "Falló la consulta de autenticación.", excepcion);
             Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
@@ -109,12 +112,29 @@ public class FXMLInicioSesionControlador implements Initializable {
         lblErrorContrasenia.setVisible(contrasenia.isEmpty());
     }
 
+    private void darLaBienvenida(SesionUsuario usuario) {
+        Sesion.iniciarSesion(usuario);
+        Utilidades.mostrarAlertaSimple(TITULO_INICIO_SESION,
+                String.format(FORMATO_BIENVENIDA, usuario.getNombreCompleto()),
+                Alert.AlertType.INFORMATION);
+        irAlMenuPrincipal();
+    }
+
     private void mostrarCredencialesInvalidas() {
         pfContrasenia.clear();
-        String mensaje = String.format(MENSAJE_CREDENCIALES_INVALIDAS,
-                autenticacionDM.getIntentosRestantes());
-        Utilidades.mostrarAlertaSimple(TITULO_ACCESO_DENEGADO, mensaje,
+        Utilidades.mostrarAlertaSimple(TITULO_INICIO_SESION, MENSAJE_CREDENCIALES_INVALIDAS,
                 Alert.AlertType.WARNING);
+    }
+
+    private void bloquearInicioDeSesion(String mensaje) {
+        btnIniciarSesion.setDisable(true);
+        pfContrasenia.clear();
+        Utilidades.mostrarAlertaSimple(TITULO_INICIO_SESION, mensaje, Alert.AlertType.WARNING);
+
+        PauseTransition espera =
+                new PauseTransition(Duration.minutes(autenticacionDM.getMinutosDeBloqueo()));
+        espera.setOnFinished(eventoDeFin -> btnIniciarSesion.setDisable(false));
+        espera.play();
     }
 
     private void ocultarMensajesDeError() {

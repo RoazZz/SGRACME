@@ -46,6 +46,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     private static final String TITULO_ERROR = "Error";
 
     private static final String MENSAJE_EXITO = "El estudiante se registró con éxito.";
+    private static final String MENSAJE_CAMPOS_VACIOS = "Faltan campos por llenar.";
     private static final String MENSAJE_ERROR_BASE_DATOS =
             "Error al intentar conectar con la base de datos. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_ERROR_VISTA =
@@ -113,6 +114,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         Estudiante estudiante = armarEstudiante();
         String contrasenia = pfContrasenia.getText();
         if (!sonDatosValidos(estudiante, contrasenia)) {
+            avisarSiFaltanCampos(estudiante, contrasenia);
             return;
         }
 
@@ -168,6 +170,20 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         lblErrorContrasenia.setVisible(!estudianteDM.isContraseniaValida(contrasenia));
         lblErrorGenero.setVisible(estudiante.getGenero() == null);
         return !hayMensajesDeErrorVisibles();
+    }
+
+    private void avisarSiFaltanCampos(Estudiante estudiante, String contrasenia) {
+        boolean faltanCampos = estudiante.getNombre().isEmpty()
+                || estudiante.getApellidoPaterno().isEmpty()
+                || estudiante.getMatricula().isEmpty()
+                || estudiante.getCorreo().isEmpty()
+                || estudiante.getTelefono().isEmpty()
+                || contrasenia.isEmpty()
+                || estudiante.getGenero() == null;
+        if (faltanCampos) {
+            Utilidades.mostrarAlertaSimple(TITULO_REGISTRO, MENSAJE_CAMPOS_VACIOS,
+                    Alert.AlertType.WARNING);
+        }
     }
 
     private void mostrarDatosDuplicados(Estudiante estudiante, List<Estudiante> duplicados) {

@@ -12,6 +12,8 @@ public class Asistencia {
 
     public static final String TIPO_ENTRADA = "entrada";
     public static final String TIPO_SALIDA = "salida";
+    public static final String TIPO_ENTRADA_EXTEMPORANEA = "entrada extemporanea";
+    public static final String TIPO_SALIDA_EXTEMPORANEA = "salida extemporanea";
 
     private int idAsistencia;
     private LocalDate fecha;
@@ -61,6 +63,14 @@ public class Asistencia {
 
     public void setTipo(String tipo) {
         this.tipo = tipo;
+    }
+
+    public boolean isEntrada() {
+        return TIPO_ENTRADA.equals(tipo) || TIPO_ENTRADA_EXTEMPORANEA.equals(tipo);
+    }
+
+    public boolean isSalida() {
+        return TIPO_SALIDA.equals(tipo) || TIPO_SALIDA_EXTEMPORANEA.equals(tipo);
     }
 
     public int getIdEstudiante() {

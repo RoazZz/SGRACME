@@ -6,8 +6,8 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -27,7 +27,6 @@ import javafx.util.Duration;
 import sgracme.dominio.contrato.IAsistenciaRepositorio;
 import sgracme.dominio.contrato.IGuardiaRepositorio;
 import sgracme.dominio.pojo.Asistencia;
-import sgracme.dominio.pojo.Guardia;
 import sgracme.dominio.pojo.HorarioGuardia;
 import sgracme.dominio.pojo.SesionUsuario;
 import sgracme.modelo.dao.AsistenciaDAO;
@@ -69,7 +68,9 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
 
     private static final String TEXTO_REGISTRAR_ENTRADA = "Registrar entrada";
     private static final String TEXTO_REGISTRAR_SALIDA = "Registrar salida";
-    private static final String FORMATO_GUARDIA = "Guardia de hoy: %s de %s a %s";
+    private static final String FORMATO_GUARDIA = "Guardia de hoy: %s";
+    private static final String FORMATO_HORARIO = "de %s a %s";
+    private static final String SEPARADOR_DE_HORARIOS = ", ";
     private static final String FORMATO_SIN_GUARDIA_HOY = "Hoy no tienes guardia programada.";
 
     private static final DateTimeFormatter FORMATO_FECHA =
@@ -92,7 +93,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
     private final IGuardiaRepositorio guardiaDAO = new GuardiaDAO();
     private final IAsistenciaRepositorio asistenciaDAO = new AsistenciaDAO();
 
-    private HorarioGuardia horarioDeHoy;
+    private final List<HorarioGuardia> horariosDeHoy = new ArrayList<>();
     private String tipoPorRegistrar;
 
     @Override
@@ -106,23 +107,17 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
     @FXML
     private void registrar(ActionEvent evento) {
         LocalTime horaActual = LocalTime.now();
-        if (horarioDeHoy == null) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, MENSAJE_FUERA_DE_HORA,
-                    Alert.AlertType.WARNING);
-            return;
-        }
-        if (horaActual.isBefore(horarioDeHoy.getHoraInicio())) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, MENSAJE_ANTES_DE_HORA,
-                    Alert.AlertType.WARNING);
-            return;
-        }
-        if (horaActual.isAfter(horarioDeHoy.getHoraFin())) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, MENSAJE_FUERA_DE_HORA,
-                    Alert.AlertType.WARNING);
+        if (estaDentroDeAlgunHorario(horaActual)) {
+            guardarAsistencia(horaActual);
             return;
         }
 
-        guardarAsistencia(horaActual);
+        // Si todavia no empieza ninguna guardia del dia puede volver luego; si ya
+        // terminaron todas, solo le queda pedir el registro extemporaneo.
+        String mensaje = faltaParaLaPrimeraGuardia(horaActual)
+                ? MENSAJE_ANTES_DE_HORA
+                : MENSAJE_FUERA_DE_HORA;
+        Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, mensaje, Alert.AlertType.WARNING);
     }
 
     @FXML
@@ -179,35 +174,54 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
     private void cargarGuardiaDeHoy() {
         lblGuardia.setText(FORMATO_SIN_GUARDIA_HOY);
         try {
-            Optional<Guardia> guardia = guardiaDAO.obtenerGuardiaPorEstudiante(
+            List<HorarioGuardia> horarios = guardiaDAO.obtenerHorariosPorEstudiante(
                     Sesion.getUsuarioAutenticado().getIdEstudiante());
-            if (!guardia.isPresent()) {
+            if (horarios.isEmpty()) {
                 Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, MENSAJE_SIN_GUARDIA,
                         Alert.AlertType.WARNING);
                 return;
             }
 
-            horarioDeHoy = buscarHorarioDeHoy(
-                    guardiaDAO.obtenerHorariosPorGuardia(guardia.get().getIdGuardia()));
-            if (horarioDeHoy != null) {
-                lblGuardia.setText(String.format(FORMATO_GUARDIA,
-                        horarioDeHoy.getDiaSemana(),
-                        horarioDeHoy.getHoraInicio(),
-                        horarioDeHoy.getHoraFin()));
+            HorarioGuardia.DiaSemana diaDeHoy = obtenerDiaDeHoy();
+            for (HorarioGuardia horario : horarios) {
+                if (horario.getDiaSemana() == diaDeHoy) {
+                    horariosDeHoy.add(horario);
+                }
+            }
+            if (!horariosDeHoy.isEmpty()) {
+                lblGuardia.setText(String.format(FORMATO_GUARDIA, armarHorariosDeHoy()));
             }
         } catch (SQLException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la consulta de la guardia del estudiante.", excepcion);
         }
     }
 
-    private HorarioGuardia buscarHorarioDeHoy(List<HorarioGuardia> horarios) {
-        HorarioGuardia.DiaSemana diaDeHoy = obtenerDiaDeHoy();
-        for (HorarioGuardia horario : horarios) {
-            if (horario.getDiaSemana() == diaDeHoy) {
-                return horario;
+    private String armarHorariosDeHoy() {
+        List<String> rangos = new ArrayList<>();
+        for (HorarioGuardia horario : horariosDeHoy) {
+            rangos.add(String.format(FORMATO_HORARIO,
+                    horario.getHoraInicio(), horario.getHoraFin()));
+        }
+        return String.join(SEPARADOR_DE_HORARIOS, rangos);
+    }
+
+    private boolean estaDentroDeAlgunHorario(LocalTime horaActual) {
+        for (HorarioGuardia horario : horariosDeHoy) {
+            if (!horaActual.isBefore(horario.getHoraInicio())
+                    && !horaActual.isAfter(horario.getHoraFin())) {
+                return true;
             }
         }
-        return null;
+        return false;
+    }
+
+    private boolean faltaParaLaPrimeraGuardia(LocalTime horaActual) {
+        for (HorarioGuardia horario : horariosDeHoy) {
+            if (horaActual.isBefore(horario.getHoraInicio())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private HorarioGuardia.DiaSemana obtenerDiaDeHoy() {
@@ -221,8 +235,12 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
             List<Asistencia> asistenciasDeHoy =
                     asistenciaDAO.obtenerAsistenciasPorEstudianteYFecha(
                             Sesion.getUsuarioAutenticado().getIdEstudiante(), LocalDate.now());
-            boolean hayEntrada = contieneTipo(asistenciasDeHoy, Asistencia.TIPO_ENTRADA);
-            boolean haySalida = contieneTipo(asistenciasDeHoy, Asistencia.TIPO_SALIDA);
+            boolean hayEntrada = false;
+            boolean haySalida = false;
+            for (Asistencia asistencia : asistenciasDeHoy) {
+                hayEntrada = hayEntrada || asistencia.isEntrada();
+                haySalida = haySalida || asistencia.isSalida();
+            }
 
             if (!hayEntrada) {
                 tipoPorRegistrar = Asistencia.TIPO_ENTRADA;
@@ -245,15 +263,6 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
             btnRegistrar.setDisable(true);
             avisarErrorDeBaseDeDatos("Falló la consulta de las asistencias del día.", excepcion);
         }
-    }
-
-    private boolean contieneTipo(List<Asistencia> asistencias, String tipo) {
-        for (Asistencia asistencia : asistencias) {
-            if (tipo.equals(asistencia.getTipo())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void avisarErrorDeBaseDeDatos(String detalle, SQLException excepcion) {

@@ -47,6 +47,9 @@ public class FXMLMenuPrincipalControlador implements Initializable {
             "/sgracme/gui/vista/FXMLRegistroAsistencia.fxml";
     private static final String TITULO_REGISTRO_ASISTENCIA =
             "SGRACME - Registro de asistencia";
+    private static final String VISTA_HORARIO_GENERAL =
+            "/sgracme/gui/vista/FXMLHorarioGeneral.fxml";
+    private static final String TITULO_HORARIO_GENERAL = "SGRACME - Horario general";
     private static final String TITULO_ERROR = "Error";
     private static final String MENSAJE_ERROR_VISTA =
             "No se pudo abrir la pantalla de inicio de sesión. Por favor, inténtelo más tarde.";
@@ -66,6 +69,8 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     @FXML
     private Button btnRegistrarAsistencia;
     @FXML
+    private Button btnConsultarHorario;
+    @FXML
     private Button btnCerrarSesion;
 
     @Override
@@ -74,6 +79,7 @@ public class FXMLMenuPrincipalControlador implements Initializable {
         btnEditarEstudiante.setVisible(false);
         btnConsultarAreasClinicas.setVisible(false);
         btnRegistrarAsistencia.setVisible(false);
+        btnConsultarHorario.setVisible(false);
         if (!Sesion.hayUsuarioAutenticado()) {
             return;
         }
@@ -85,8 +91,9 @@ public class FXMLMenuPrincipalControlador implements Initializable {
         btnRegistrarEstudiante.setVisible(esPersonalDeGestion);
         btnEditarEstudiante.setVisible(esPersonalDeGestion);
         btnConsultarAreasClinicas.setVisible(esPersonalDeGestion);
-        btnRegistrarAsistencia.setVisible(
-                Rol.NOMBRE_ESTUDIANTE.equals(usuario.getNombreRol()));
+        boolean esEstudiante = Rol.NOMBRE_ESTUDIANTE.equals(usuario.getNombreRol());
+        btnRegistrarAsistencia.setVisible(esEstudiante);
+        btnConsultarHorario.setVisible(esEstudiante);
     }
 
     @FXML
@@ -107,6 +114,11 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     @FXML
     private void registrarAsistencia(ActionEvent evento) {
         irALaVista(VISTA_REGISTRO_ASISTENCIA, TITULO_REGISTRO_ASISTENCIA);
+    }
+
+    @FXML
+    private void consultarHorario(ActionEvent evento) {
+        irALaVista(VISTA_HORARIO_GENERAL, TITULO_HORARIO_GENERAL);
     }
 
     private void irALaVista(String rutaDeLaVista, String titulo) {

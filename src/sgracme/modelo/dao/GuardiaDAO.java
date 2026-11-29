@@ -8,7 +8,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import sgracme.dominio.contrato.IGuardiaRepositorio;
 import sgracme.dominio.pojo.Guardia;
 import sgracme.dominio.pojo.HorarioGuardia;
@@ -21,41 +20,52 @@ import sgracme.modelo.ConexionBD;
  */
 public class GuardiaDAO implements IGuardiaRepositorio {
 
-    private static final String CONSULTAR_GUARDIA_DEL_ESTUDIANTE =
-            "SELECT guardia.id_guardia, guardia.tipo, guardia.estado, guardia.fecha_inicio, "
-            + "guardia.fecha_fin "
+    // DISTINCT porque estudiante_guardia no impide ligar dos veces al mismo estudiante
+    // con la misma guardia, y eso repetiria los renglones al unir las tablas.
+    private static final String CONSULTAR_GUARDIAS_DEL_ESTUDIANTE =
+            "SELECT DISTINCT guardia.id_guardia, guardia.tipo, guardia.estado, "
+            + "guardia.fecha_inicio, guardia.fecha_fin "
             + "FROM guardia "
             + "INNER JOIN estudiante_guardia "
             + "ON estudiante_guardia.id_guardia = guardia.id_guardia "
             + "WHERE estudiante_guardia.id_estudiante = ? AND guardia.estado = 'activo' "
             + "ORDER BY guardia.id_guardia";
 
-    private static final String CONSULTAR_HORARIOS =
-            "SELECT id_horario_guardia, dia_semana, hora_inicio, hora_fin, id_guardia "
-            + "FROM horario_guardia WHERE id_guardia = ? "
-            + "ORDER BY dia_semana, hora_inicio, id_horario_guardia";
+    private static final String CONSULTAR_HORARIOS_DEL_ESTUDIANTE =
+            "SELECT DISTINCT horario_guardia.id_horario_guardia, horario_guardia.dia_semana, "
+            + "horario_guardia.hora_inicio, horario_guardia.hora_fin, "
+            + "horario_guardia.id_guardia "
+            + "FROM horario_guardia "
+            + "INNER JOIN guardia ON guardia.id_guardia = horario_guardia.id_guardia "
+            + "INNER JOIN estudiante_guardia "
+            + "ON estudiante_guardia.id_guardia = guardia.id_guardia "
+            + "WHERE estudiante_guardia.id_estudiante = ? AND guardia.estado = 'activo' "
+            + "ORDER BY horario_guardia.dia_semana, horario_guardia.hora_inicio";
 
     @Override
-    public Optional<Guardia> obtenerGuardiaPorEstudiante(int idEstudiante) throws SQLException {
+    public List<Guardia> obtenerGuardiasPorEstudiante(int idEstudiante) throws SQLException {
+        List<Guardia> guardias = new ArrayList<>();
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia =
-                        conexion.prepareStatement(CONSULTAR_GUARDIA_DEL_ESTUDIANTE)) {
+                        conexion.prepareStatement(CONSULTAR_GUARDIAS_DEL_ESTUDIANTE)) {
             sentencia.setInt(1, idEstudiante);
             try (ResultSet resultado = sentencia.executeQuery()) {
-                if (resultado.next()) {
-                    return Optional.of(convertirGuardia(resultado));
+                while (resultado.next()) {
+                    guardias.add(convertirGuardia(resultado));
                 }
-                return Optional.empty();
             }
         }
+        return guardias;
     }
 
     @Override
-    public List<HorarioGuardia> obtenerHorariosPorGuardia(int idGuardia) throws SQLException {
+    public List<HorarioGuardia> obtenerHorariosPorEstudiante(int idEstudiante)
+            throws SQLException {
         List<HorarioGuardia> horarios = new ArrayList<>();
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(CONSULTAR_HORARIOS)) {
-            sentencia.setInt(1, idGuardia);
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(CONSULTAR_HORARIOS_DEL_ESTUDIANTE)) {
+            sentencia.setInt(1, idEstudiante);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
                     horarios.add(convertirHorario(resultado));

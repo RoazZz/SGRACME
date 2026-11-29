@@ -11,7 +11,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -89,9 +88,11 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
     private static final String FORMATO_EXITO =
             "Se ha registrado la %s extemporánea del estudiante exitosamente.";
     private static final String FORMATO_MATRICULA = "Matrícula: %s";
-    private static final String FORMATO_GUARDIA = "Guardia: %s";
+    private static final String FORMATO_GUARDIAS = "Guardias: %s";
+    private static final String FORMATO_BLOQUE_DE_GUARDIA = "%s (%s)";
     private static final String FORMATO_DIA_DE_GUARDIA = "%s de %s a %s";
     private static final String SEPARADOR_DE_DIAS = ", ";
+    private static final String SEPARADOR_DE_GUARDIAS = " | ";
 
     private static final DateTimeFormatter FORMATO_HORA =
             DateTimeFormatter.ofPattern("HH:mm");
@@ -117,7 +118,7 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
     private final IAsistenciaRepositorio asistenciaDAO = new AsistenciaDAO();
 
     private Estudiante estudiante;
-    private List<HorarioGuardia> horariosDeLaGuardia = new ArrayList<>();
+    private List<HorarioGuardia> horariosDeGuardia = new ArrayList<>();
 
     @Override
     public void initialize(URL url, ResourceBundle recursos) {
@@ -273,7 +274,7 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
         // DayOfWeek numera de 1 a 7 empezando en lunes, el mismo orden que DiaSemana.
         HorarioGuardia.DiaSemana dia =
                 HorarioGuardia.DiaSemana.values()[fecha.getDayOfWeek().getValue() - 1];
-        for (HorarioGuardia horario : horariosDeLaGuardia) {
+        for (HorarioGuardia horario : horariosDeGuardia) {
             if (horario.getDiaSemana() == dia) {
                 return true;
             }
@@ -283,28 +284,42 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
 
     private void cargarGuardia() {
         try {
-            Optional<Guardia> guardia =
-                    guardiaDAO.obtenerGuardiaPorEstudiante(estudiante.getIdEstudiante());
-            if (!guardia.isPresent()) {
+            List<Guardia> guardias =
+                    guardiaDAO.obtenerGuardiasPorEstudiante(estudiante.getIdEstudiante());
+            if (guardias.isEmpty()) {
                 lblGuardia.setText(MENSAJE_SIN_GUARDIA);
                 btnRegistrar.setDisable(true);
                 avisar(MENSAJE_SIN_GUARDIA);
                 return;
             }
 
-            horariosDeLaGuardia = guardiaDAO.obtenerHorariosPorGuardia(
-                    guardia.get().getIdGuardia());
-            lblGuardia.setText(String.format(FORMATO_GUARDIA, armarDiasDeGuardia()));
+            horariosDeGuardia =
+                    guardiaDAO.obtenerHorariosPorEstudiante(estudiante.getIdEstudiante());
+            lblGuardia.setText(String.format(FORMATO_GUARDIAS, armarGuardias(guardias)));
         } catch (SQLException excepcion) {
             btnRegistrar.setDisable(true);
-            avisarErrorDeBaseDeDatos("Falló la consulta de la guardia del estudiante.",
+            avisarErrorDeBaseDeDatos("Falló la consulta de las guardias del estudiante.",
                     excepcion);
         }
     }
 
-    private String armarDiasDeGuardia() {
+    private String armarGuardias(List<Guardia> guardias) {
+        List<String> bloques = new ArrayList<>();
+        for (Guardia guardia : guardias) {
+            String dias = armarDiasDeGuardia(guardia.getIdGuardia());
+            if (!dias.isEmpty()) {
+                bloques.add(String.format(FORMATO_BLOQUE_DE_GUARDIA, guardia.getTipo(), dias));
+            }
+        }
+        return String.join(SEPARADOR_DE_GUARDIAS, bloques);
+    }
+
+    private String armarDiasDeGuardia(int idGuardia) {
         List<String> dias = new ArrayList<>();
-        for (HorarioGuardia horario : horariosDeLaGuardia) {
+        for (HorarioGuardia horario : horariosDeGuardia) {
+            if (horario.getIdGuardia() != idGuardia) {
+                continue;
+            }
             dias.add(String.format(FORMATO_DIA_DE_GUARDIA,
                     horario.getDiaSemana().name().toLowerCase(),
                     horario.getHoraInicio().format(FORMATO_HORA),

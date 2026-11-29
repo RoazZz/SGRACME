@@ -21,6 +21,7 @@
       <Button fx:id="btnRegistrarEstudiante" layoutX="200.0" layoutY="160.0" mnemonicParsing="false" onAction="#registrarEstudiante" prefHeight="32.0" prefWidth="200.0" text="Registrar estudiante" />
       <Button fx:id="btnEditarEstudiante" layoutX="200.0" layoutY="205.0" mnemonicParsing="false" onAction="#editarEstudiante" prefHeight="32.0" prefWidth="200.0" text="Editar estudiante" />
       <Button fx:id="btnConsultarAreasClinicas" layoutX="200.0" layoutY="250.0" mnemonicParsing="false" onAction="#consultarAreasClinicas" prefHeight="32.0" prefWidth="200.0" text="Consultar áreas clínicas" />
+      <Button fx:id="btnRegistrarAsistencia" layoutX="200.0" layoutY="160.0" mnemonicParsing="false" onAction="#registrarAsistencia" prefHeight="32.0" prefWidth="200.0" text="Registrar asistencia" />
       <Button fx:id="btnCerrarSesion" layoutX="225.0" layoutY="330.0" mnemonicParsing="false" onAction="#cerrarSesion" prefHeight="32.0" prefWidth="150.0" text="Cerrar sesión" />
    </children>
 </AnchorPane>

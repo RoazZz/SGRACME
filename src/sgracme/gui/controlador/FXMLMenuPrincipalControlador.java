@@ -43,6 +43,10 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     private static final String VISTA_CONSULTA_AREA_CLINICA =
             "/sgracme/gui/vista/FXMLConsultaAreaClinica.fxml";
     private static final String TITULO_AREAS_CLINICAS = "SGRACME - Áreas clínicas";
+    private static final String VISTA_REGISTRO_ASISTENCIA =
+            "/sgracme/gui/vista/FXMLRegistroAsistencia.fxml";
+    private static final String TITULO_REGISTRO_ASISTENCIA =
+            "SGRACME - Registro de asistencia";
     private static final String TITULO_ERROR = "Error";
     private static final String MENSAJE_ERROR_VISTA =
             "No se pudo abrir la pantalla de inicio de sesión. Por favor, inténtelo más tarde.";
@@ -60,6 +64,8 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     @FXML
     private Button btnConsultarAreasClinicas;
     @FXML
+    private Button btnRegistrarAsistencia;
+    @FXML
     private Button btnCerrarSesion;
 
     @Override
@@ -67,6 +73,7 @@ public class FXMLMenuPrincipalControlador implements Initializable {
         btnRegistrarEstudiante.setVisible(false);
         btnEditarEstudiante.setVisible(false);
         btnConsultarAreasClinicas.setVisible(false);
+        btnRegistrarAsistencia.setVisible(false);
         if (!Sesion.hayUsuarioAutenticado()) {
             return;
         }
@@ -78,6 +85,8 @@ public class FXMLMenuPrincipalControlador implements Initializable {
         btnRegistrarEstudiante.setVisible(esPersonalDeGestion);
         btnEditarEstudiante.setVisible(esPersonalDeGestion);
         btnConsultarAreasClinicas.setVisible(esPersonalDeGestion);
+        btnRegistrarAsistencia.setVisible(
+                Rol.NOMBRE_ESTUDIANTE.equals(usuario.getNombreRol()));
     }
 
     @FXML
@@ -93,6 +102,11 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     @FXML
     private void consultarAreasClinicas(ActionEvent evento) {
         irALaVista(VISTA_CONSULTA_AREA_CLINICA, TITULO_AREAS_CLINICAS);
+    }
+
+    @FXML
+    private void registrarAsistencia(ActionEvent evento) {
+        irALaVista(VISTA_REGISTRO_ASISTENCIA, TITULO_REGISTRO_ASISTENCIA);
     }
 
     private void irALaVista(String rutaDeLaVista, String titulo) {

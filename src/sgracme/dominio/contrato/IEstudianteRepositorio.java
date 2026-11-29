@@ -26,6 +26,8 @@ public interface IEstudianteRepositorio {
 
     List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idPersonal) throws SQLException;
 
+    List<Estudiante> obtenerEstudiantesDisponiblesParaAreaClinica() throws SQLException;
+
     int registrarEstudiante(Estudiante estudiante) throws SQLException;
 
     int registrarEstudiante(Estudiante estudiante, Usuario usuario) throws SQLException;

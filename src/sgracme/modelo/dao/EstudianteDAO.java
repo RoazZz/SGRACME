@@ -31,6 +31,18 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     private static final String FILTRAR_DUPLICADOS =
             " WHERE (matricula = ? OR correo = ? OR telefono = ?) AND id_estudiante <> ?";
 
+    private static final String ORDENAR_ESTUDIANTES = " ORDER BY matricula, id_estudiante";
+
+    private static final String EDITAR_ESTUDIANTE =
+            "UPDATE estudiante "
+            + "SET nombre = ?, apellido_paterno = ?, apellido_materno = ?, correo = ?, "
+            + "telefono = ?, genero = ? "
+            + "WHERE id_estudiante = ?";
+
+    private static final String INACTIVAR_ESTUDIANTE =
+            "UPDATE estudiante SET estado = 'inactivo' "
+            + "WHERE id_estudiante = ? AND estado = 'activo'";
+
     private static final String REGISTRAR_USUARIO =
             "INSERT INTO usuario (nombre_usuario, contrasenia, id_rol) VALUES (?, ?, ?)";
 
@@ -78,7 +90,17 @@ public class EstudianteDAO implements IEstudianteRepositorio {
 
     @Override
     public Optional<Estudiante> obtenerEstudiantePorId(int idEstudiante) throws SQLException {
-        throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
+        String consulta = CONSULTAR_ESTUDIANTES + " WHERE id_estudiante = ?";
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+            sentencia.setInt(1, idEstudiante);
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                if (resultado.next()) {
+                    return Optional.of(convertirEstudiante(resultado));
+                }
+                return Optional.empty();
+            }
+        }
     }
 
     @Override
@@ -88,7 +110,13 @@ public class EstudianteDAO implements IEstudianteRepositorio {
 
     @Override
     public List<Estudiante> buscarEstudiantesPorMatricula(String matricula) throws SQLException {
-        throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
+        String consulta = CONSULTAR_ESTUDIANTES + " WHERE LOCATE(?, matricula) > 0"
+                + ORDENAR_ESTUDIANTES;
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+            sentencia.setString(1, matricula);
+            return leerEstudiantes(sentencia);
+        }
     }
 
     @Override
@@ -110,12 +138,26 @@ public class EstudianteDAO implements IEstudianteRepositorio {
 
     @Override
     public boolean editarEstudiante(Estudiante estudiante) throws SQLException {
-        throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(EDITAR_ESTUDIANTE)) {
+            sentencia.setString(1, estudiante.getNombre());
+            sentencia.setString(2, estudiante.getApellidoPaterno());
+            sentencia.setString(3, estudiante.getApellidoMaterno());
+            sentencia.setString(4, estudiante.getCorreo());
+            sentencia.setString(5, estudiante.getTelefono());
+            sentencia.setString(6, estudiante.getGenero());
+            sentencia.setInt(7, estudiante.getIdEstudiante());
+            return sentencia.executeUpdate() == 1;
+        }
     }
 
     @Override
     public boolean inactivarEstudiante(int idEstudiante) throws SQLException {
-        throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(INACTIVAR_ESTUDIANTE)) {
+            sentencia.setInt(1, idEstudiante);
+            return sentencia.executeUpdate() == 1;
+        }
     }
 
     @Override

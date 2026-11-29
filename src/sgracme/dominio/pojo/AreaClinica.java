@@ -1,5 +1,7 @@
 package sgracme.dominio.pojo;
 
+import sgracme.dominio.enumeracion.Estado;
+
 /**
  * Representa los datos de un área clínica registrada en el sistema.
  *
@@ -7,16 +9,11 @@ package sgracme.dominio.pojo;
  */
 public class AreaClinica {
 
-    public enum Estado {
-        ACTIVO,
-        INACTIVO
-    }
-
     private int idAreaClinica;
     private String nombre;
     private String descripcion;
     private int limiteEstudiantes;
-    private Estado estado = Estado.ACTIVO;
+    private Estado estado;
 
     public AreaClinica() {
     }

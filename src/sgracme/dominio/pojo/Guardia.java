@@ -1,6 +1,7 @@
 package sgracme.dominio.pojo;
 
 import java.time.LocalDate;
+import sgracme.dominio.enumeracion.Estado;
 
 /**
  * Representa los datos de una guardia registrada en el sistema.
@@ -9,14 +10,9 @@ import java.time.LocalDate;
  */
 public class Guardia {
 
-    public enum Estado {
-        ACTIVO,
-        INACTIVO
-    }
-
     private int idGuardia;
     private String tipo;
-    private Estado estado = Estado.ACTIVO;
+    private Estado estado;
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
 

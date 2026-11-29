@@ -1,5 +1,6 @@
 package sgracme.dominio.pojo;
 import java.time.LocalDate;
+import sgracme.dominio.enumeracion.Estado;
 
 /**
  * Representa los datos de un curso registrado en el sistema.
@@ -7,11 +8,6 @@ import java.time.LocalDate;
  * @author Alejandro González Lara
  */
 public class Curso {
-
-    public enum Estado {
-        ACTIVO,
-        INACTIVO
-    }
 
     private int idCurso;
     private String codigo;
@@ -22,7 +18,7 @@ public class Curso {
     private LocalDate fechaInicio;
     private String capacitador;
     private LocalDate fechaFin;
-    private Estado estado = Estado.ACTIVO;
+    private Estado estado;
 
     public Curso() {
     }

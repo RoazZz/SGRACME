@@ -1,16 +1,13 @@
 package sgracme.dominio.pojo;
 
+import sgracme.dominio.enumeracion.Estado;
+
 /**
  * Representa los datos de un estudiante registrado en el sistema.
  *
  * @author Alejandro González Lara
  */
 public class Estudiante {
-
-    public enum Estado {
-        ACTIVO,
-        INACTIVO
-    }
 
     private int idEstudiante;
     private String nombre;
@@ -20,7 +17,7 @@ public class Estudiante {
     private String correo;
     private String telefono;
     private String genero;
-    private Estado estado = Estado.ACTIVO;
+    private Estado estado;
     private int idUsuario;
     private Integer idPersonal;
 

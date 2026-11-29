@@ -102,5 +102,4 @@ $RECYCLE.BIN/
 *.swp
 logs/
 /src/sgracme/modelo/database.properties
-/Libs
-/nbproject
+

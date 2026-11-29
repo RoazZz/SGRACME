@@ -15,7 +15,8 @@
 #   src/   (incluye .java, .fxml, .css e imágenes)
 #   lib/   (conector de MySQL y otros .jar que use el proyecto)
 #   bd/esquema.sql (script de creación de tablas)
-#   db.properties.example (plantilla de conexión sin contraseña)
+#   src/sgracme/modelo/database.properties.example
+#       (plantilla de conexión sin contraseña)
 # =========================================================
 
 # ---------- NetBeans (Ant) ----------
@@ -54,8 +55,9 @@ javafx-sdk*/
 
 # ---------- Configuración local y credenciales ----------
 # Cada quien tiene su propia conexión a la BD (usuario/contraseña de XAMPP).
-# Se sube solo la plantilla: db.properties.example
+# Se sube solo la plantilla: database.properties.example
 **/db.properties
+**/database.properties
 **/config.properties
 .env
 *.env

@@ -10,6 +10,7 @@ public class Rol {
     public static final String NOMBRE_ESTUDIANTE = "estudiante";
     public static final String NOMBRE_PERSONAL_ADMINISTRATIVO = "personal administrativo";
     public static final String NOMBRE_COORDINADOR = "coordinador";
+    public static final String NOMBRE_TUTOR = "tutor";
 
     private int idRol;
     private String nombreRol;

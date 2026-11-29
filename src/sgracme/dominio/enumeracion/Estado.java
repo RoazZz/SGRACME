@@ -7,7 +7,7 @@ package sgracme.dominio.enumeracion;
  * tiene como objetivo la persistencia de sus datos pero ya no tiene acción sobre 
  * el sistema (eliminación lógica).
  * 
- * @author Angel
+ * @author Angel de Jesús Rodríguez Espinosa
  */
 public enum Estado {
     ACTIVO("activo"),

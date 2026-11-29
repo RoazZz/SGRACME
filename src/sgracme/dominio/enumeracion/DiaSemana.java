@@ -3,7 +3,8 @@ package sgracme.dominio.enumeracion;
 /**
  * Enumeración que representa los dias de la semana para un horario
  * (horarios de Curso, Guardia y Residencia)
- * @author Angel
+ * 
+ * @author Angel de Jesús Rodríguez Espinosa
  */
 public enum DiaSemana {
     LUNES("lunes"),

@@ -1,5 +1,6 @@
 package sgracme.dominio.pojo;
 import java.time.LocalTime;
+import sgracme.dominio.enumeracion.DiaSemana;
 
 /**
  * Representa los datos del horario de un curso registrado en el sistema.
@@ -7,16 +8,6 @@ import java.time.LocalTime;
  * @author Alejandro González Lara
  */
 public class HorarioCurso {
-
-    public enum DiaSemana {
-        LUNES,
-        MARTES,
-        MIERCOLES,
-        JUEVES,
-        VIERNES,
-        SABADO,
-        DOMINGO
-    }
 
     private int idHorarioCurso;
     private DiaSemana diaSemana;

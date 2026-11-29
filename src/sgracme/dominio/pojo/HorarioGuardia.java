@@ -1,6 +1,7 @@
 package sgracme.dominio.pojo;
 
 import java.time.LocalTime;
+import sgracme.dominio.enumeracion.DiaSemana;
 
 /**
  * Representa los datos del horario de una guardia registrada en el sistema.
@@ -8,16 +9,6 @@ import java.time.LocalTime;
  * @author Ignacio Calixto León
  */
 public class HorarioGuardia {
-
-    public enum DiaSemana {
-        LUNES,
-        MARTES,
-        MIERCOLES,
-        JUEVES,
-        VIERNES,
-        SABADO,
-        DOMINGO
-    }
 
     private int idHorarioGuardia;
     private DiaSemana diaSemana;

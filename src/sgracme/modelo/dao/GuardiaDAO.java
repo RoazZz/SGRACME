@@ -20,10 +20,8 @@ import sgracme.modelo.ConexionBD;
  */
 public class GuardiaDAO implements IGuardiaRepositorio {
 
-    // DISTINCT porque estudiante_guardia no impide ligar dos veces al mismo estudiante
-    // con la misma guardia, y eso repetiria los renglones al unir las tablas.
     private static final String CONSULTAR_GUARDIAS_DEL_ESTUDIANTE =
-            "SELECT DISTINCT guardia.id_guardia, guardia.tipo, guardia.estado, "
+            "SELECT guardia.id_guardia, guardia.tipo, guardia.estado, "
             + "guardia.fecha_inicio, guardia.fecha_fin "
             + "FROM guardia "
             + "INNER JOIN estudiante_guardia "
@@ -32,7 +30,7 @@ public class GuardiaDAO implements IGuardiaRepositorio {
             + "ORDER BY guardia.id_guardia";
 
     private static final String CONSULTAR_HORARIOS_DEL_ESTUDIANTE =
-            "SELECT DISTINCT horario_guardia.id_horario_guardia, horario_guardia.dia_semana, "
+            "SELECT horario_guardia.id_horario_guardia, horario_guardia.dia_semana, "
             + "horario_guardia.hora_inicio, horario_guardia.hora_fin, "
             + "horario_guardia.id_guardia "
             + "FROM horario_guardia "

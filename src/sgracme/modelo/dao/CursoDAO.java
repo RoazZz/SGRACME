@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import sgracme.dominio.contrato.ICursoRepositorio;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Curso;
 import sgracme.modelo.ConexionBD;
 
@@ -129,17 +130,12 @@ public class CursoDAO implements ICursoRepositorio {
     }
     
     private Curso convertirCurso(ResultSet resultado) throws SQLException {
-        Curso.Estado estado;
-        switch (resultado.getString("estado")) {
-            case "activo":
-                estado = Curso.Estado.ACTIVO;
-                break;
-            case "inactivo":
-                estado = Curso.Estado.INACTIVO;
-                break;
-            default:
-                throw new SQLException("El curso tiene un estado no reconocido.");
-        }
+        Estado estado;
+            try {
+                estado = Estado.obtenerPorValorBaseDatos(resultado.getString("estado"));
+            } catch (IllegalArgumentException excepcion) {
+                throw new SQLException("El curso tiene un estado no reconocido.", excepcion);
+            }
 
         return new Curso(
                 resultado.getInt("id_curso"),

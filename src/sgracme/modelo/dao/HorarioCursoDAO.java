@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import sgracme.dominio.contrato.IHorarioCursoRepositorio;
+import sgracme.dominio.enumeracion.DiaSemana;
 import sgracme.dominio.pojo.HorarioCurso;
 import sgracme.modelo.ConexionBD;
 
@@ -82,10 +83,9 @@ public class HorarioCursoDAO implements IHorarioCursoRepositorio {
     }
 
     private HorarioCurso convertirHorario(ResultSet resultado) throws SQLException {
-        String diaGuardado = resultado.getString("dia_semana");
-        HorarioCurso.DiaSemana diaSemana;
+        DiaSemana diaSemana;
         try {
-            diaSemana = HorarioCurso.DiaSemana.valueOf(diaGuardado.toUpperCase(Locale.ROOT));
+            diaSemana = DiaSemana.obtenerPorValorBaseDatos(resultado.getString("dia_semana"));
         } catch (IllegalArgumentException excepcion) {
             throw new SQLException("El día de la semana del horario no se reconoce.", excepcion);
         }
@@ -101,7 +101,7 @@ public class HorarioCursoDAO implements IHorarioCursoRepositorio {
 
     private void asignarDatosHorario(PreparedStatement sentencia, HorarioCurso horario)
             throws SQLException {
-        sentencia.setString(1, horario.getDiaSemana().name().toLowerCase(Locale.ROOT));
+        sentencia.setString(1, horario.getDiaSemana().getValorBaseDatos());
         sentencia.setTime(2, Time.valueOf(horario.getHoraInicio()));
         sentencia.setTime(3, Time.valueOf(horario.getHoraFin()));
     }

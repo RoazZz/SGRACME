@@ -9,15 +9,15 @@ public class Constancia {
     
     private String estadoValidacion;
     private int idConstancia;
-    private int idCurso;
+    private int idInscripcion;
 
     public Constancia() {
     }
 
-    public Constancia(String estadoValidacion, int idConstancia, int idCurso) {
+    public Constancia(String estadoValidacion, int idConstancia, int idInscripcion) {
         this.estadoValidacion = estadoValidacion;
         this.idConstancia = idConstancia;
-        this.idCurso = idCurso;
+        this.idInscripcion = idInscripcion;
     }
 
     public String getEstadoValidacion() {
@@ -36,12 +36,12 @@ public class Constancia {
         this.idConstancia = idConstancia;
     }
 
-    public int getIdCurso() {
-        return idCurso;
+    public int getIdInscripcion() {
+        return idInscripcion;
     }
 
-    public void setIdCurso(int idCurso) {
-        this.idCurso = idCurso;
+    public void setIdInscripcion(int idInscripcion) {
+        this.idInscripcion = idInscripcion;
     }
     
     

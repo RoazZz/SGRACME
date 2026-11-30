@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Estudiante;
 import sgracme.dominio.pojo.Usuario;
 import sgracme.modelo.ConexionBD;
@@ -231,16 +232,11 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     }
 
     private Estudiante convertirEstudiante(ResultSet resultado) throws SQLException {
-        Estudiante.Estado estado;
-        switch (resultado.getString("estado")) {
-            case "activo":
-                estado = Estudiante.Estado.ACTIVO;
-                break;
-            case "inactivo":
-                estado = Estudiante.Estado.INACTIVO;
-                break;
-            default:
-                throw new SQLException("El estudiante tiene un estado no reconocido.");
+        Estado estado;
+        try {
+            estado = Estado.obtenerPorValorBaseDatos(resultado.getString("estado"));
+        } catch (IllegalArgumentException excepcion) {
+            throw new SQLException("El estudiante tiene un estado no reconocido.", excepcion);
         }
 
         Integer idPersonal = resultado.getInt("id_personal");

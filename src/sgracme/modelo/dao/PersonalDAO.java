@@ -8,7 +8,10 @@ import java.sql.Statement;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import sgracme.dominio.contrato.IPersonalRepositorio;
+import sgracme.dominio.dto.PersonalDTO;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Personal;
+import sgracme.dominio.pojo.Rol;
 import sgracme.dominio.pojo.Usuario;
 import sgracme.modelo.ConexionBD;
 
@@ -34,10 +37,40 @@ public class PersonalDAO implements IPersonalRepositorio{
         "INSERT INTO personal (nombre, apellido_paterno, apellido_materno, "
         + "correo, telefono, matricula, estado, id_usuario) "
         + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+    
+    private static final String CONSULTA_PERSONAL =
+        "SELECT p.id_personal, p.nombre, p.apellido_paterno, "
+        + "p.apellido_materno, p.correo, p.telefono, p.matricula, "
+        + "p.estado, u.id_usuario, u.nombre_usuario, "
+        + "u.id_rol, r.nombre_rol "
+        + "FROM personal p "
+        + "INNER JOIN usuario u ON p.id_usuario = u.id_usuario "
+        + "INNER JOIN rol r ON u.id_rol = r.id_rol "
+        + "WHERE p.id_personal = ?";
+    
+    private static final String ACTUALIZAR_PERSONAL =
+        "UPDATE personal SET nombre = ?, apellido_paterno = ?, "
+        + "apellido_materno = ?, matricula = ?, correo = ?, telefono = ? "
+        + "WHERE id_personal = ?";
+    
+    private static final String ACTUALIZAR_USUARIO =
+        "UPDATE usuario SET nombre_usuario = ? WHERE id_usuario = ?";
+    
+    private static final String ACTUALIZAR_USUARIO_CON_CONTRASENIA =
+        "UPDATE usuario SET nombre_usuario = ?, contrasenia = ? "
+        + "WHERE id_usuario = ?";
+    
+    private static final String CONSULTA_TUTORADOS_ASIGNADOS =
+        "SELECT EXISTS (SELECT 1 FROM estudiante WHERE id_personal = ?)";
+    
+    private static final String INACTIVAR_PERSONAL =
+        "UPDATE personal SET estado = ? WHERE id_personal = ?";
 
     @Override
-    public boolean validarPersonalDuplicado(Personal personal, Usuario usuario)
-            throws SQLException{
+    public boolean isPersonalDuplicado(PersonalDTO personalDTO) throws SQLException{
+        
+        Personal personal = personalDTO.getPersonal();
+        Usuario usuario = personalDTO.getUsuario();
         
         try (Connection conexion = ConexionBD.obtenerConexion();
             PreparedStatement sentenciaConsultaPersonal =
@@ -52,13 +85,16 @@ public class PersonalDAO implements IPersonalRepositorio{
         
             try (ResultSet resultado = sentenciaConsultaPersonal.executeQuery()) {
                 return resultado.next() && resultado.getBoolean(1);
-            }
-            
+            }      
         } 
     }
 
     @Override
-    public int registrarPersonal(Personal personal, Usuario usuario) throws SQLException {
+    public int registrarPersonal(PersonalDTO personalDTO) throws SQLException {
+        
+        Personal personal = personalDTO.getPersonal();
+        Usuario usuario = personalDTO.getUsuario();
+        
         try(Connection conexion = ConexionBD.obtenerConexion()){
             conexion.setAutoCommit(false);
             
@@ -128,4 +164,153 @@ public class PersonalDAO implements IPersonalRepositorio{
             }                     
         }     
     }  
+
+    @Override
+    public PersonalDTO consultarPersonal(int idPersonal) throws SQLException {
+        
+        try(Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentenciaConsultarPersonal = 
+                        conexion.prepareStatement(CONSULTA_PERSONAL)){
+            
+            sentenciaConsultarPersonal.setInt(1, idPersonal);
+            
+            try(ResultSet resultado = sentenciaConsultarPersonal.executeQuery()){
+                
+                if (resultado.next()) {
+                    Personal personal = new Personal(
+                            resultado.getInt("id_personal"),
+                            resultado.getString("nombre"),
+                            resultado.getString("apellido_paterno"),
+                            resultado.getString("apellido_materno") != null
+                            ? resultado.getString("apellido_materno") : "",
+                            resultado.getString("matricula"),
+                            resultado.getString("correo"),
+                            resultado.getString("telefono"),
+                            Estado.obtenerPorValorBaseDatos(
+                                    resultado.getString("estado")),
+                            resultado.getInt("id_usuario")
+                    );
+                    
+                    Usuario usuario = new Usuario(
+                            resultado.getInt("id_usuario"),
+                            resultado.getString("nombre_usuario"),
+                            null,
+                            resultado.getInt("id_rol")
+                    );
+                    
+                    Rol rol = new Rol(
+                           resultado.getInt("id_rol"),
+                           resultado.getString("nombre_rol")
+                    );
+                    
+                    return new PersonalDTO(personal, usuario, rol);
+                }
+                
+                return null;          
+            }             
+        } 
+    }
+
+    @Override
+    public int actualizarPersonal(PersonalDTO personalDTO) throws SQLException {
+        Personal personal = personalDTO.getPersonal();
+        Usuario usuario = personalDTO.getUsuario();
+
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            conexion.setAutoCommit(false);
+
+            try {
+                try (PreparedStatement sentenciaActualizarPersonal
+                        = conexion.prepareStatement(ACTUALIZAR_PERSONAL)) {
+
+                    sentenciaActualizarPersonal.setString(1, personal.getNombre());
+                    sentenciaActualizarPersonal.setString(2, personal.getApellidoPaterno());
+                    sentenciaActualizarPersonal.setString(3, personal.getApellidoMaterno());
+                    sentenciaActualizarPersonal.setString(4, personal.getMatricula());
+                    sentenciaActualizarPersonal.setString(5, personal.getCorreo());
+                    sentenciaActualizarPersonal.setString(6, personal.getTelefono());
+                    sentenciaActualizarPersonal.setInt(7, personal.getIdPersonal());
+
+                    int filasAfectadas = sentenciaActualizarPersonal.executeUpdate();
+
+                    if (filasAfectadas > 1) {
+                        throw new SQLException("No se pudo actualizar el personal.");
+                    }
+                }
+
+                if(usuario.getContrasenia() == null){
+                    try(PreparedStatement sentenciaActualizarUsuario =
+                            conexion.prepareStatement(ACTUALIZAR_USUARIO)){
+                        
+                        sentenciaActualizarUsuario.setString(1, usuario.getNombreUsuario());
+                        sentenciaActualizarUsuario.setInt(2, usuario.getIdUsuario());
+                        int filasAfectadas = sentenciaActualizarUsuario.executeUpdate();
+
+                        if (filasAfectadas > 1) {
+                            throw new SQLException("No se pudo actualizar el usuario.");
+                        }
+                    }
+                } else {
+                    try (PreparedStatement sentenciaActualizarUsuario
+                            = conexion.prepareStatement(ACTUALIZAR_USUARIO_CON_CONTRASENIA)) {
+
+                        sentenciaActualizarUsuario.setString(1, usuario.getNombreUsuario());
+                        sentenciaActualizarUsuario.setString(2, usuario.getContrasenia());
+                        sentenciaActualizarUsuario.setInt(3, usuario.getIdUsuario());
+
+                        int filasAfectadas = sentenciaActualizarUsuario.executeUpdate();
+
+                        if (filasAfectadas > 1) {
+                            throw new SQLException("No se pudo actualizar el usuario.");
+                        }
+                    }
+                }
+                conexion.commit();
+                return 1;
+
+            } catch (SQLException excepcionSQL) {
+                try {
+                    conexion.rollback();
+                } catch (SQLException excepcionRollBack) {
+                    excepcionSQL.addSuppressed(excepcionRollBack);
+                }
+
+                REGISTRADOR.log(
+                        Level.SEVERE,
+                        "Error al actualizar el personal o su usuario",
+                        excepcionSQL
+                );
+                throw excepcionSQL;
+            }
+        }
+    }
+
+    @Override
+    public boolean hasTutoradosAsignados(int idPersonal) throws SQLException {
+        
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentenciaConsultaTutorados =
+                conexion.prepareStatement(CONSULTA_TUTORADOS_ASIGNADOS)) {
+
+            sentenciaConsultaTutorados.setInt(1, idPersonal);
+
+            try (ResultSet resultado = sentenciaConsultaTutorados.executeQuery()) {
+                return resultado.next() && resultado.getBoolean(1);
+            }
+        }
+    }
+
+    @Override
+    public int inactivarPersonal(int idPersonal) throws SQLException {
+       
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentenciaInactivarPersonal =
+                conexion.prepareStatement(INACTIVAR_PERSONAL)) {
+
+            sentenciaInactivarPersonal.setString(1, Estado.INACTIVO.getValorBaseDatos());
+            sentenciaInactivarPersonal.setInt(2, idPersonal);
+
+            return sentenciaInactivarPersonal.executeUpdate();
+        }
+    }
 }

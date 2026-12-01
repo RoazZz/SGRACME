@@ -13,7 +13,7 @@ import sgracme.dominio.pojo.Curso;
  */
 public interface ICursoRepositorio {
 
-    List<Curso> obtenerCursos() throws SQLException;
+    List<Curso> consultarCursos() throws SQLException;
 
     List<Curso> buscarCursosPorNombre(String nombre) throws SQLException;
 

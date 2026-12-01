@@ -7,8 +7,9 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import sgracme.dominio.contrato.IGuardiaRepositorio;
+import sgracme.dominio.enumeracion.DiaSemana;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Guardia;
 import sgracme.dominio.pojo.HorarioGuardia;
 import sgracme.modelo.ConexionBD;
@@ -45,11 +46,17 @@ public class GuardiaDAO implements IGuardiaRepositorio {
         List<Guardia> guardias = new ArrayList<>();
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia =
-                        conexion.prepareStatement(CONSULTAR_GUARDIAS_DEL_ESTUDIANTE)) {
+                conexion.prepareStatement(CONSULTAR_GUARDIAS_DEL_ESTUDIANTE)) {
             sentencia.setInt(1, idEstudiante);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
-                    guardias.add(convertirGuardia(resultado));
+                    guardias.add(new Guardia(
+                            resultado.getInt("id_guardia"),
+                            resultado.getString("tipo"),
+                            Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
+                            resultado.getObject("fecha_inicio", LocalDate.class),
+                            resultado.getObject("fecha_fin", LocalDate.class)
+                    ));
                 }
             }
         }
@@ -62,54 +69,20 @@ public class GuardiaDAO implements IGuardiaRepositorio {
         List<HorarioGuardia> horarios = new ArrayList<>();
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia =
-                        conexion.prepareStatement(CONSULTAR_HORARIOS_DEL_ESTUDIANTE)) {
+                conexion.prepareStatement(CONSULTAR_HORARIOS_DEL_ESTUDIANTE)) {
             sentencia.setInt(1, idEstudiante);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
-                    horarios.add(convertirHorario(resultado));
+                    horarios.add(new HorarioGuardia(
+                            resultado.getInt("id_horario_guardia"),
+                            DiaSemana.obtenerPorValorBaseDatos(resultado.getString("dia_semana")),
+                            resultado.getTime("hora_inicio").toLocalTime(),
+                            resultado.getTime("hora_fin").toLocalTime(),
+                            resultado.getInt("id_guardia")
+                    ));
                 }
             }
         }
         return horarios;
-    }
-
-    private Guardia convertirGuardia(ResultSet resultado) throws SQLException {
-        Guardia.Estado estado;
-        switch (resultado.getString("estado")) {
-            case "activo":
-                estado = Guardia.Estado.ACTIVO;
-                break;
-            case "inactivo":
-                estado = Guardia.Estado.INACTIVO;
-                break;
-            default:
-                throw new SQLException("La guardia tiene un estado no reconocido.");
-        }
-
-        return new Guardia(
-                resultado.getInt("id_guardia"),
-                resultado.getString("tipo"),
-                estado,
-                resultado.getObject("fecha_inicio", LocalDate.class),
-                resultado.getObject("fecha_fin", LocalDate.class)
-        );
-    }
-
-    private HorarioGuardia convertirHorario(ResultSet resultado) throws SQLException {
-        String diaGuardado = resultado.getString("dia_semana");
-        HorarioGuardia.DiaSemana diaSemana;
-        try {
-            diaSemana = HorarioGuardia.DiaSemana.valueOf(diaGuardado.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException excepcion) {
-            throw new SQLException("El día de la semana del horario no se reconoce.", excepcion);
-        }
-
-        return new HorarioGuardia(
-                resultado.getInt("id_horario_guardia"),
-                diaSemana,
-                resultado.getTime("hora_inicio").toLocalTime(),
-                resultado.getTime("hora_fin").toLocalTime(),
-                resultado.getInt("id_guardia")
-        );
     }
 }

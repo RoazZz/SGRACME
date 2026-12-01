@@ -23,6 +23,33 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
             + "FROM area_clinica";
 
     private static final String ORDENAR_AREAS_CLINICAS = " ORDER BY nombre, id_area_clinica";
+    
+    private static final String CONSULTAR_AREA_CLINICA
+            = "SELECT id_area_clinica, nombre, descripcion, limite_estudiantes, estado "
+            + "FROM area_clinica "
+            + "WHERE id_area_clinica = ? AND estado = 'activo'";
+    
+    private static final String CONSULTAR_AREA_CLINICA_DUPLICADA
+            = "SELECT 1 FROM area_clinica "
+            + "WHERE nombre = ? AND id_area_clinica <> ? "
+            + "AND estado = 'activo' "
+            + "LIMIT 1";
+    
+    private static final String ACTUALIZAR_AREA_CLINICA
+            = "UPDATE area_clinica "
+            + "SET nombre = ?, descripcion = ?, limite_estudiantes = ? "
+            + "WHERE id_area_clinica = ? AND estado = 'activo'";
+
+    private static final String INACTIVAR_AREA_CLINICA
+            = "UPDATE area_clinica "
+            + "SET estado = 'inactivo' "
+            + "WHERE id_area_clinica = ? AND estado = 'activo' "
+            + "AND NOT EXISTS ("
+            + "    SELECT 1 FROM residencia "
+            + "    WHERE residencia.id_area_clinica = area_clinica.id_area_clinica"
+            + ")";
+    
+    
 
     @Override
     public List<AreaClinica> obtenerAreasClinicas() throws SQLException {
@@ -82,5 +109,83 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
         }
 
         return areasClinicas;
+    }
+
+    @Override
+    public AreaClinica consultarAreaClinica(int idAreaClinica) throws SQLException {
+        
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaConsultarAreaClinica
+                = conexion.prepareStatement(CONSULTAR_AREA_CLINICA)) {
+
+            sentenciaConsultarAreaClinica.setInt(1, idAreaClinica);
+
+            try (ResultSet resultado = sentenciaConsultarAreaClinica.executeQuery()) {
+
+                if (resultado.next()) {
+                    return new AreaClinica(
+                            resultado.getInt("id_area_clinica"),
+                            resultado.getString("nombre"),
+                            resultado.getString("descripcion") != null
+                            ? resultado.getString("descripcion") : "",
+                            resultado.getInt("limite_estudiantes"),
+                            Estado.obtenerPorValorBaseDatos(resultado.getString("estado"))
+                    );
+                }
+
+                return null;
+            }
+        }
+    }
+
+    @Override
+    public boolean isAreaClinicaDuplicada(String nombre, int idAreaClinica) throws SQLException {
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaConsultarDuplicado
+                = conexion.prepareStatement(CONSULTAR_AREA_CLINICA_DUPLICADA)) {
+
+            sentenciaConsultarDuplicado.setString(1, nombre);
+            sentenciaConsultarDuplicado.setInt(2, idAreaClinica);
+
+            try (ResultSet resultado = sentenciaConsultarDuplicado.executeQuery()) {
+                return resultado.next();
+            }
+        }
+    }
+
+    @Override
+    public int actualizarAreaClinica(AreaClinica areaClinica) throws SQLException {
+        
+        String descripcion = areaClinica.getDescripcion();
+
+        if (descripcion != null && descripcion.trim().isEmpty()) {
+            descripcion = null;
+        }
+
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaActualizarAreaClinica
+                = conexion.prepareStatement(ACTUALIZAR_AREA_CLINICA)) {
+
+            sentenciaActualizarAreaClinica.setString(1, areaClinica.getNombre());
+            sentenciaActualizarAreaClinica.setString(2, descripcion);
+            sentenciaActualizarAreaClinica.setInt(3, areaClinica.getLimiteEstudiantes());
+            sentenciaActualizarAreaClinica.setInt(4, areaClinica.getIdAreaClinica());
+
+            int filasAfectadas = sentenciaActualizarAreaClinica.executeUpdate();
+
+            if (filasAfectadas > 1) {
+                throw new SQLException("No se pudo actualizar el área clínica.");
+            }
+
+            return filasAfectadas;
+        }
+    }
+
+    @Override
+    public int inactivarAreaClinica(int idAreaClinica) throws SQLException {
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaInactivarAreaClinica
+                = conexion.prepareStatement(INACTIVAR_AREA_CLINICA)) {
+
+            sentenciaInactivarAreaClinica.setInt(1, idAreaClinica);
+
+            return sentenciaInactivarAreaClinica.executeUpdate();
+        }
     }
 }

@@ -22,19 +22,25 @@ import sgracme.modelo.ConexionBD;
 public class ResidenciaDAO implements IResidenciaRepositorio {
 
     private static final String CONTAR_RESIDENCIAS_DEL_AREA =
-            "SELECT COUNT(*) FROM residencia WHERE id_area_clinica = ?";
+            "SELECT COUNT(DISTINCT id_estudiante) "
+            + "FROM residencia WHERE id_area_clinica = ?";
 
     private static final String BLOQUEAR_AREA_CLINICA_ACTIVA =
             "SELECT limite_estudiantes FROM area_clinica WHERE id_area_clinica = ? "
             + "AND estado = 'activo' FOR UPDATE";
 
-    private static final String CONSULTAR_ESTUDIANTES_ASIGNADOS =
+    private static final String CONSULTAR_ESTUDIANTES_REGISTRADOS =
             "SELECT id_estudiante FROM residencia";
 
     private static final String REGISTRAR_RESIDENCIA =
             "INSERT INTO residencia "
             + "(fecha_inicio, fecha_fin, calificacion, id_estudiante, id_area_clinica) "
             + "VALUES (?, ?, ?, ?, ?)";
+    
+    private static final String CONSULTAR_ESTUDIANTES_ASIGNADOS =
+        "SELECT 1 FROM residencia "
+        + "WHERE id_area_clinica = ? "
+        + "LIMIT 1";
 
     @Override
     public int contarEstudiantesPorAreaClinica(int idAreaClinica) throws SQLException {
@@ -130,7 +136,7 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
         }
 
         try (PreparedStatement sentencia =
-                conexion.prepareStatement(CONSULTAR_ESTUDIANTES_ASIGNADOS);
+                conexion.prepareStatement(CONSULTAR_ESTUDIANTES_REGISTRADOS);
                 ResultSet resultado = sentencia.executeQuery()) {
             while (resultado.next()) {
                 int idEstudiante = resultado.getInt("id_estudiante");
@@ -163,6 +169,19 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
                 if (filas != 1 && filas != Statement.SUCCESS_NO_INFO) {
                     throw new SQLException("No se pudo guardar una de las residencias.");
                 }
+            }
+        }
+    }
+
+    @Override
+    public boolean hasEstudiantesAsignados(int idAreaClinica) throws SQLException {
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaConsultaEstudiantes
+                = conexion.prepareStatement(CONSULTAR_ESTUDIANTES_ASIGNADOS)) {
+
+            sentenciaConsultaEstudiantes.setInt(1, idAreaClinica);
+
+            try (ResultSet resultado = sentenciaConsultaEstudiantes.executeQuery()) {
+                return resultado.next();
             }
         }
     }

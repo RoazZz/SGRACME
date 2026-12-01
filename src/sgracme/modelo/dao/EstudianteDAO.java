@@ -21,9 +21,6 @@ import sgracme.modelo.ConexionBD;
  */
 public class EstudianteDAO implements IEstudianteRepositorio {
 
-    private static final String MENSAJE_SIN_IMPLEMENTAR =
-            "Esta operación de acceso a estudiantes todavía no está implementada.";
-
     private static final String CONSULTAR_ESTUDIANTES =
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
             + "correo, telefono, genero, estado, id_usuario, id_personal "
@@ -58,43 +55,6 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
     @Override
-    public List<Estudiante> obtenerEstudiantesDuplicados(Estudiante estudiante)
-            throws SQLException {
-        String consulta = CONSULTAR_ESTUDIANTES + FILTRAR_DUPLICADOS;
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
-            sentencia.setString(1, estudiante.getMatricula());
-            sentencia.setString(2, estudiante.getCorreo());
-            sentencia.setString(3, estudiante.getTelefono());
-            sentencia.setInt(4, estudiante.getIdEstudiante());
-            return leerEstudiantes(sentencia);
-        }
-    }
-
-    @Override
-    public int registrarEstudiante(Estudiante estudiante, Usuario usuario) throws SQLException {
-        try (Connection conexion = ConexionBD.obtenerConexion()) {
-            conexion.setAutoCommit(false);
-            try {
-                // El usuario y el estudiante se guardan juntos porque el ERS prohíbe
-                // que un formulario interrumpido deje registros huérfanos.
-                usuario.setIdUsuario(insertarUsuario(conexion, usuario));
-                estudiante.setIdUsuario(usuario.getIdUsuario());
-                int idEstudiante = insertarEstudiante(conexion, estudiante);
-                conexion.commit();
-                return idEstudiante;
-            } catch (SQLException | RuntimeException excepcion) {
-                try {
-                    conexion.rollback();
-                } catch (SQLException excepcionReversion) {
-                    excepcion.addSuppressed(excepcionReversion);
-                }
-                throw excepcion;
-            }
-        }
-    }
-
-    @Override
     public Optional<Estudiante> obtenerEstudiantePorId(int idEstudiante) throws SQLException {
         String consulta = CONSULTAR_ESTUDIANTES + " WHERE id_estudiante = ?";
         try (Connection conexion = ConexionBD.obtenerConexion();
@@ -110,11 +70,6 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     }
 
     @Override
-    public List<Estudiante> obtenerEstudiantes() throws SQLException {
-        throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
-    }
-
-    @Override
     public List<Estudiante> buscarEstudiantesPorMatricula(String matricula) throws SQLException {
         String consulta = CONSULTAR_ESTUDIANTES + " WHERE LOCATE(?, matricula) > 0"
                 + ORDENAR_ESTUDIANTES;
@@ -126,15 +81,17 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     }
 
     @Override
-    public List<Estudiante> obtenerEstudiantesDisponiblesParaCurso(int idCurso)
+    public List<Estudiante> obtenerEstudiantesDuplicados(Estudiante estudiante)
             throws SQLException {
-        throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
-    }
-
-    @Override
-    public List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idPersonal)
-            throws SQLException {
-        throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
+        String consulta = CONSULTAR_ESTUDIANTES + FILTRAR_DUPLICADOS;
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+            sentencia.setString(1, estudiante.getMatricula());
+            sentencia.setString(2, estudiante.getCorreo());
+            sentencia.setString(3, estudiante.getTelefono());
+            sentencia.setInt(4, estudiante.getIdEstudiante());
+            return leerEstudiantes(sentencia);
+        }
     }
 
     @Override
@@ -147,8 +104,26 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     }
 
     @Override
-    public int registrarEstudiante(Estudiante estudiante) throws SQLException {
-        throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
+    public int registrarEstudiante(Estudiante estudiante, Usuario usuario) throws SQLException {
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            conexion.setAutoCommit(false);
+            try {
+                // El usuario y el estudiante se guardan juntos porque el ERS prohíbe
+                // que un formulario interrumpido deje registros huérfanos.
+                usuario.setIdUsuario(guardarCuenta(conexion, usuario));
+                estudiante.setIdUsuario(usuario.getIdUsuario());
+                int idEstudiante = guardarDatosDelEstudiante(conexion, estudiante);
+                conexion.commit();
+                return idEstudiante;
+            } catch (SQLException | RuntimeException excepcion) {
+                try {
+                    conexion.rollback();
+                } catch (SQLException excepcionReversion) {
+                    excepcion.addSuppressed(excepcionReversion);
+                }
+                throw excepcion;
+            }
+        }
     }
 
     @Override
@@ -175,12 +150,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
         }
     }
 
-    @Override
-    public void asignarTutor(int idPersonal, List<Integer> idsEstudiantes) throws SQLException {
-        throw new UnsupportedOperationException(MENSAJE_SIN_IMPLEMENTAR);
-    }
-
-    private int insertarUsuario(Connection conexion, Usuario usuario) throws SQLException {
+    private int guardarCuenta(Connection conexion, Usuario usuario) throws SQLException {
         try (PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_USUARIO,
                 Statement.RETURN_GENERATED_KEYS)) {
             sentencia.setString(1, usuario.getNombreUsuario());
@@ -193,7 +163,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
         }
     }
 
-    private int insertarEstudiante(Connection conexion, Estudiante estudiante)
+    private int guardarDatosDelEstudiante(Connection conexion, Estudiante estudiante)
             throws SQLException {
         try (PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_ESTUDIANTE,
                 Statement.RETURN_GENERATED_KEYS)) {

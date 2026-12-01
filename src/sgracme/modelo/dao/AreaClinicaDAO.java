@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import sgracme.dominio.contrato.IAreaClinicaRepositorio;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.AreaClinica;
 import sgracme.modelo.ConexionBD;
 
@@ -26,52 +27,60 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
     @Override
     public List<AreaClinica> obtenerAreasClinicas() throws SQLException {
         String consulta = CONSULTAR_AREAS_CLINICAS + ORDENAR_AREAS_CLINICAS;
+        List<AreaClinica> areasClinicas = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
-            return leerAreasClinicas(sentencia);
+                PreparedStatement sentencia = conexion.prepareStatement(consulta);
+                ResultSet resultado = sentencia.executeQuery()) {
+
+            while (resultado.next()) {
+                Estado estado = Estado.obtenerPorValorBaseDatos(
+                        resultado.getString("estado"));
+
+                AreaClinica areaClinica = new AreaClinica(
+                        resultado.getInt("id_area_clinica"),
+                        resultado.getString("nombre"),
+                        resultado.getString("descripcion"),
+                        resultado.getInt("limite_estudiantes"),
+                        estado
+                );
+
+                areasClinicas.add(areaClinica);
+            }
         }
+
+        return areasClinicas;
     }
 
     @Override
     public List<AreaClinica> buscarAreasClinicasPorNombre(String nombre) throws SQLException {
         String consulta = CONSULTAR_AREAS_CLINICAS + " WHERE LOCATE(?, nombre) > 0"
                 + ORDENAR_AREAS_CLINICAS;
+        List<AreaClinica> areasClinicas = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
-            sentencia.setString(1, nombre);
-            return leerAreasClinicas(sentencia);
-        }
-    }
 
-    private List<AreaClinica> leerAreasClinicas(PreparedStatement sentencia) throws SQLException {
-        List<AreaClinica> areasClinicas = new ArrayList<>();
-        try (ResultSet resultado = sentencia.executeQuery()) {
-            while (resultado.next()) {
-                areasClinicas.add(convertirAreaClinica(resultado));
+            sentencia.setString(1, nombre);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                while (resultado.next()) {
+                    Estado estado = Estado.obtenerPorValorBaseDatos(
+                            resultado.getString("estado"));
+
+                    AreaClinica areaClinica = new AreaClinica(
+                            resultado.getInt("id_area_clinica"),
+                            resultado.getString("nombre"),
+                            resultado.getString("descripcion"),
+                            resultado.getInt("limite_estudiantes"),
+                            estado
+                    );
+
+                    areasClinicas.add(areaClinica);
+                }
             }
         }
+
         return areasClinicas;
-    }
-
-    private AreaClinica convertirAreaClinica(ResultSet resultado) throws SQLException {
-        AreaClinica.Estado estado;
-        switch (resultado.getString("estado")) {
-            case "activo":
-                estado = AreaClinica.Estado.ACTIVO;
-                break;
-            case "inactivo":
-                estado = AreaClinica.Estado.INACTIVO;
-                break;
-            default:
-                throw new SQLException("El área clínica tiene un estado no reconocido.");
-        }
-
-        return new AreaClinica(
-                resultado.getInt("id_area_clinica"),
-                resultado.getString("nombre"),
-                resultado.getString("descripcion"),
-                resultado.getInt("limite_estudiantes"),
-                estado
-        );
     }
 }

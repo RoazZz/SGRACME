@@ -4,10 +4,16 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Time;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import sgracme.dominio.contrato.IGuardiaRepositorio;
+import sgracme.dominio.dto.GuardiaDTO;
 import sgracme.dominio.enumeracion.DiaSemana;
 import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Guardia;
@@ -20,6 +26,8 @@ import sgracme.modelo.ConexionBD;
  * @author Ignacio Calixto León
  */
 public class GuardiaDAO implements IGuardiaRepositorio {
+    private static final Logger REGISTRADOR =
+            Logger.getLogger(GuardiaDAO.class.getName());
 
     private static final String CONSULTAR_GUARDIAS_DEL_ESTUDIANTE =
             "SELECT guardia.id_guardia, guardia.tipo, guardia.estado, "
@@ -40,6 +48,68 @@ public class GuardiaDAO implements IGuardiaRepositorio {
             + "ON estudiante_guardia.id_guardia = guardia.id_guardia "
             + "WHERE estudiante_guardia.id_estudiante = ? AND guardia.estado = 'activo' "
             + "ORDER BY horario_guardia.dia_semana, horario_guardia.hora_inicio";
+    
+    private static final String CONSULTAR_GUARDIA_POR_ID =
+            "SELECT id_guardia, tipo, estado, fecha_inicio, fecha_fin "
+            + "FROM guardia "
+            + "WHERE id_guardia = ?";
+
+    private static final String CONSULTAR_HORARIOS_POR_GUARDIA =
+            "SELECT id_horario_guardia, dia_semana, hora_inicio, hora_fin, id_guardia "
+            + "FROM horario_guardia "
+            + "WHERE id_guardia = ? "
+            + "ORDER BY dia_semana, hora_inicio";
+
+    private static final String CONSULTAR_GUARDIAS_DUPLICADAS =
+            "SELECT id_guardia "
+            + "FROM guardia "
+            + "WHERE tipo = ? "
+            + "AND fecha_inicio = ? "
+            + "AND fecha_fin = ? "
+            + "AND estado = 'activo' "
+            + "AND id_guardia <> ?";
+    
+    private static final String ACTUALIZAR_GUARDIA =
+            "UPDATE guardia "
+            + "SET tipo = ?, fecha_inicio = ?, fecha_fin = ? "
+            + "WHERE id_guardia = ?";
+
+    private static final String ACTUALIZAR_HORARIO_GUARDIA
+            = "UPDATE horario_guardia "
+            + "SET hora_inicio = ?, hora_fin = ? "
+            + "WHERE id_horario_guardia = ? "
+            + "AND id_guardia = ?";
+
+    private static final String CONSULTAR_CANTIDAD_HORARIOS_POR_GUARDIA
+            = "SELECT COUNT(*) "
+            + "FROM horario_guardia "
+            + "WHERE id_guardia = ?";
+
+    private static final String CONSULTAR_HORARIO_POR_ID
+            = "SELECT 1 "
+            + "FROM horario_guardia "
+            + "WHERE id_horario_guardia = ? "
+            + "AND id_guardia = ? "
+            + "LIMIT 1";
+
+    private static final String CONSULTAR_ESTUDIANTES_ASIGNADOS
+            = "SELECT 1 "
+            + "FROM estudiante_guardia "
+            + "WHERE id_guardia = ? "
+            + "LIMIT 1";
+
+    private static final String INACTIVAR_GUARDIA
+            = "UPDATE guardia "
+            + "SET estado = 'inactivo' "
+            + "WHERE id_guardia = ? "
+            + "AND estado = 'activo' "
+            + "AND NOT EXISTS ("
+            + "SELECT 1 FROM estudiante_guardia "
+            + "WHERE estudiante_guardia.id_guardia = guardia.id_guardia"
+            + ")";
+
+    
+    
 
     @Override
     public List<Guardia> obtenerGuardiasPorEstudiante(int idEstudiante) throws SQLException {
@@ -66,6 +136,7 @@ public class GuardiaDAO implements IGuardiaRepositorio {
     @Override
     public List<HorarioGuardia> obtenerHorariosPorEstudiante(int idEstudiante)
             throws SQLException {
+        
         List<HorarioGuardia> horarios = new ArrayList<>();
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia =
@@ -83,6 +154,268 @@ public class GuardiaDAO implements IGuardiaRepositorio {
                 }
             }
         }
+        return horarios;
+    }
+      
+    @Override
+    public GuardiaDTO consultarGuardia(int idGuardia) throws SQLException {
+        
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentenciaConsultarGuardia =
+                conexion.prepareStatement(CONSULTAR_GUARDIA_POR_ID)) {
+
+            sentenciaConsultarGuardia.setInt(1, idGuardia);
+
+            try (ResultSet resultado = sentenciaConsultarGuardia.executeQuery()) {
+                if (resultado.next()) {
+                    Guardia guardia = new Guardia(
+                            resultado.getInt("id_guardia"),
+                            resultado.getString("tipo"),
+                            Estado.obtenerPorValorBaseDatos(
+                                    resultado.getString("estado")),
+                            resultado.getObject("fecha_inicio", LocalDate.class),
+                            resultado.getObject("fecha_fin", LocalDate.class)
+                    );
+                    
+                    List<HorarioGuardia> horarios;
+                    horarios = consultarHorariosPorGuardia(conexion, idGuardia);
+                    
+                    if(horarios.isEmpty()){
+                        return null;
+                    } else {
+                        return new GuardiaDTO(guardia, horarios);
+                    }
+                }
+                
+                return null;
+            }       
+        }   
+    }
+    
+    @Override
+    public boolean isGuardiaDuplicada(GuardiaDTO guardiaDTO) throws SQLException {
+
+        Guardia guardia = guardiaDTO.getGuardia();
+
+        Set<String> horariosSolicitados = new HashSet<>();
+
+        for (HorarioGuardia horario : guardiaDTO.getHorarios()) {
+            horariosSolicitados.add(
+                    horario.getDiaSemana().name() + "|"
+                    + horario.getHoraInicio() + "|"
+                    + horario.getHoraFin()
+            );
+        }
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentenciaConsultarGuardiasDuplicadas =
+                conexion.prepareStatement(CONSULTAR_GUARDIAS_DUPLICADAS)) {
+
+            sentenciaConsultarGuardiasDuplicadas.setString(1, guardia.getTipo());
+            sentenciaConsultarGuardiasDuplicadas.setObject(2, guardia.getFechaInicio());
+            sentenciaConsultarGuardiasDuplicadas.setObject(3, guardia.getFechaFin());
+            sentenciaConsultarGuardiasDuplicadas.setInt(4, guardia.getIdGuardia());
+
+            try (ResultSet resultado = sentenciaConsultarGuardiasDuplicadas.executeQuery()) {
+                while (resultado.next()) {
+
+                    int idGuardiaExistente = resultado.getInt("id_guardia");
+
+                    List<HorarioGuardia> horariosExistentes;
+                    horariosExistentes = consultarHorariosPorGuardia(
+                            conexion, idGuardiaExistente);
+
+                    Set<String> horariosRegistrados = new HashSet<>();
+
+                    for (HorarioGuardia horario : horariosExistentes) {
+                        horariosRegistrados.add(
+                                horario.getDiaSemana().name() + "|"
+                                + horario.getHoraInicio() + "|"
+                                + horario.getHoraFin()
+                        );
+                    }
+
+                    if (horariosSolicitados.equals(horariosRegistrados)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        
+        return false;
+    }
+
+    @Override
+    public int actualizarGuardia(GuardiaDTO guardiaDTO) throws SQLException {
+
+        Guardia guardia = guardiaDTO.getGuardia();
+
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+
+            conexion.setAutoCommit(false);
+
+            try {
+                int cantidadHorariosRegistrados;
+
+                try (PreparedStatement sentenciaConsultarCantidad =
+                        conexion.prepareStatement(CONSULTAR_CANTIDAD_HORARIOS_POR_GUARDIA)) {
+
+                    sentenciaConsultarCantidad.setInt(1, guardia.getIdGuardia());
+
+                    try (ResultSet resultado = sentenciaConsultarCantidad.executeQuery()) {
+                        resultado.next();
+                        cantidadHorariosRegistrados = resultado.getInt(1);
+                    }
+                }
+
+                if (cantidadHorariosRegistrados != guardiaDTO.getHorarios().size()) {
+                    conexion.rollback();
+                    return 0;
+                }
+
+                boolean guardiaExiste;
+
+                try (PreparedStatement sentenciaConsultarGuardia
+                        = conexion.prepareStatement(CONSULTAR_GUARDIA_POR_ID)) {
+
+                    sentenciaConsultarGuardia.setInt(1, guardia.getIdGuardia());
+
+                    try (ResultSet resultado = sentenciaConsultarGuardia.executeQuery()) {
+                        guardiaExiste = resultado.next();
+                    }
+                }
+
+                if (!guardiaExiste) {
+                    conexion.rollback();
+                    return 0;
+                }
+
+                try (PreparedStatement sentenciaActualizarGuardia
+                        = conexion.prepareStatement(ACTUALIZAR_GUARDIA)) {
+
+                    sentenciaActualizarGuardia.setString(1, guardia.getTipo());
+                    sentenciaActualizarGuardia.setObject(2, guardia.getFechaInicio());
+                    sentenciaActualizarGuardia.setObject(3, guardia.getFechaFin());
+                    sentenciaActualizarGuardia.setInt(4, guardia.getIdGuardia());
+
+                    sentenciaActualizarGuardia.executeUpdate();
+                }
+
+                Set<Integer> identificadoresHorarios = new HashSet<>();
+
+                try (PreparedStatement sentenciaConsultarHorario =
+                        conexion.prepareStatement(CONSULTAR_HORARIO_POR_ID);
+                        PreparedStatement sentenciaActualizarHorario =
+                        conexion.prepareStatement(ACTUALIZAR_HORARIO_GUARDIA)) {
+
+                    for (HorarioGuardia horario : guardiaDTO.getHorarios()) {
+
+                        if (!identificadoresHorarios.add(horario.getIdHorarioGuardia())) {
+                            conexion.rollback();
+                            return 0;
+                        }
+
+                        sentenciaConsultarHorario.setInt(
+                                1, horario.getIdHorarioGuardia());
+
+                        sentenciaConsultarHorario.setInt(
+                                2, guardia.getIdGuardia());
+
+                        try (ResultSet resultado = sentenciaConsultarHorario.executeQuery()) {
+
+                            if (!resultado.next()) {
+                                conexion.rollback();
+                                return 0;
+                            }
+                        }
+
+                        sentenciaActualizarHorario.setTime(
+                                1, Time.valueOf(horario.getHoraInicio()));
+
+                        sentenciaActualizarHorario.setTime(
+                                2, Time.valueOf(horario.getHoraFin()));
+
+                        sentenciaActualizarHorario.setInt(
+                                3, horario.getIdHorarioGuardia());
+
+                        sentenciaActualizarHorario.setInt(
+                                4, guardia.getIdGuardia());
+
+                        sentenciaActualizarHorario.executeUpdate();
+                    }
+                }
+
+                conexion.commit();
+                return 1;
+
+            } catch (SQLException excepcionSQL) {
+
+                try {
+                    conexion.rollback();
+                } catch (SQLException excepcionRollback) {
+                    excepcionSQL.addSuppressed(excepcionRollback);
+                }
+                REGISTRADOR.log(
+                        Level.SEVERE,
+                        "Error al actualizar la guardia o su horario",
+                        excepcionSQL
+                );
+
+                throw excepcionSQL;
+            }
+        }
+    }
+    
+    @Override
+    public boolean hasEstudiantesAsignados(int idGuardia) throws SQLException {
+
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaConsultarEstudiantesAsignados
+                = conexion.prepareStatement(CONSULTAR_ESTUDIANTES_ASIGNADOS)) {
+
+            sentenciaConsultarEstudiantesAsignados.setInt(1, idGuardia);
+
+            try (ResultSet resultado = sentenciaConsultarEstudiantesAsignados.executeQuery()) {
+                return resultado.next();
+            }
+        }
+    }
+    
+    @Override
+    public int inactivarGuardia(int idGuardia) throws SQLException {
+
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaInactivarGuardia
+                = conexion.prepareStatement(INACTIVAR_GUARDIA)) {
+
+            sentenciaInactivarGuardia.setInt(1, idGuardia);
+
+            return sentenciaInactivarGuardia.executeUpdate();
+        }
+    }
+    
+    private List<HorarioGuardia> consultarHorariosPorGuardia(
+            Connection conexion, int idGuardia) throws SQLException {
+
+        List<HorarioGuardia> horarios = new ArrayList<>();
+
+        try (PreparedStatement sentenciaConsultarHorariosPorGuardia =
+                conexion.prepareStatement(CONSULTAR_HORARIOS_POR_GUARDIA)) {
+
+            sentenciaConsultarHorariosPorGuardia.setInt(1, idGuardia);
+
+            try (ResultSet resultado = sentenciaConsultarHorariosPorGuardia.executeQuery()) {
+                while (resultado.next()) {
+                    horarios.add(new HorarioGuardia(
+                            resultado.getInt("id_horario_guardia"),
+                            DiaSemana.obtenerPorValorBaseDatos(
+                                    resultado.getString("dia_semana")),
+                            resultado.getTime("hora_inicio").toLocalTime(),
+                            resultado.getTime("hora_fin").toLocalTime(),
+                            resultado.getInt("id_guardia")
+                    ));
+                }
+            }
+        }
+
         return horarios;
     }
 }

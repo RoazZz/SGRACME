@@ -14,4 +14,12 @@ public interface IAreaClinicaRepositorio {
     List<AreaClinica> obtenerAreasClinicas() throws SQLException;
 
     List<AreaClinica> buscarAreasClinicasPorNombre(String nombre) throws SQLException;
+    
+    AreaClinica consultarAreaClinica(int idAreaClinica) throws SQLException;
+
+    boolean isAreaClinicaDuplicada(String nombre, int idAreaClinica) throws SQLException;
+
+    int actualizarAreaClinica(AreaClinica areaClinica) throws SQLException;
+    
+    int inactivarAreaClinica(int idAreaClinica) throws SQLException;
 }

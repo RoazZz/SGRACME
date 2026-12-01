@@ -16,4 +16,6 @@ public interface IResidenciaRepositorio {
 
     void registrarResidencias(List<Integer> idsEstudiantes, Residencia residencia)
             throws SQLException;
+    
+    boolean hasEstudiantesAsignados(int idAreaClinica) throws SQLException;
 }

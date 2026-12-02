@@ -30,8 +30,8 @@ public class Utilidades {
                 hexString.append(hexadecimal);
             }
             return hexString.toString();
-        } catch (NoSuchAlgorithmException | UnsupportedEncodingException e) {
-            throw new RuntimeException("Error al cifrar la información.");
+        } catch (NoSuchAlgorithmException | UnsupportedEncodingException excepcion) {
+            throw new RuntimeException("Error al cifrar la información.", excepcion);
         }
     }
     

@@ -11,7 +11,9 @@ import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
+import sgracme.dominio.dto.EstudianteDTO;
 import sgracme.dominio.enumeracion.Estado;
+import sgracme.dominio.pojo.AreaClinica;
 import sgracme.dominio.pojo.Estudiante;
 import sgracme.dominio.pojo.Usuario;
 import sgracme.modelo.ConexionBD;
@@ -71,7 +73,46 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             "INSERT INTO estudiante (nombre, apellido_paterno, apellido_materno, matricula, "
             + "correo, telefono, genero, id_usuario) "
             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+    
+    private static final String CONSULTAR_ESTUDIANTES
+            = "SELECT e.matricula, e.nombre, e.apellido_paterno, "
+            + "e.apellido_materno, e.correo, ac.nombre AS area_clinica, "
+            + "p.nombre AS nombre_tutor, "
+            + "p.apellido_paterno AS apellido_paterno_tutor, "
+            + "p.apellido_materno AS apellido_materno_tutor "
+            + "FROM estudiante e "
+            + "LEFT JOIN personal p ON e.id_personal = p.id_personal "
+            + "LEFT JOIN residencia r ON e.id_estudiante = r.id_estudiante "
+            + "LEFT JOIN area_clinica ac ON r.id_area_clinica = ac.id_area_clinica "
+            + "AND ac.estado = 'activo' "
+            + "WHERE e.estado = 'activo'";
+    
+    private static final String CONSULTAR_AREAS_CLINICAS_DISPONIBLES_PARA_FILTRO
+            = "SELECT ac.id_area_clinica, ac.nombre "
+            + "FROM area_clinica ac "
+            + "WHERE ac.estado = 'activo' "
+            + "AND EXISTS ("
+            + "SELECT 1 "
+            + "FROM residencia r "
+            + "INNER JOIN estudiante e ON e.id_estudiante = r.id_estudiante "
+            + "WHERE r.id_area_clinica = ac.id_area_clinica "
+            + "AND e.estado = 'activo'"
+            + ")";
 
+    private static final String CONSULTAR_ESTUDIANTES_POR_AREA_CLINICA
+            = "SELECT e.matricula, e.nombre, e.apellido_paterno, "
+            + "e.apellido_materno, e.correo, ac.nombre AS area_clinica, "
+            + "p.nombre AS nombre_tutor, "
+            + "p.apellido_paterno AS apellido_paterno_tutor, "
+            + "p.apellido_materno AS apellido_materno_tutor "
+            + "FROM estudiante e "
+            + "LEFT JOIN personal p ON e.id_personal = p.id_personal "
+            + "INNER JOIN residencia r ON e.id_estudiante = r.id_estudiante "
+            + "INNER JOIN area_clinica ac ON r.id_area_clinica = ac.id_area_clinica "
+            + "WHERE e.estado = 'activo' "
+            + "AND ac.estado = 'activo' "
+            + "AND ac.id_area_clinica = ?";
+    
     @Override
     public Optional<Estudiante> obtenerEstudiantePorId(int idEstudiante)
             throws RuntimeException {
@@ -336,4 +377,110 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
+    
+    
+    @Override
+    public List<EstudianteDTO> consultarEstudiantes() throws RuntimeException {
+        List<EstudianteDTO> estudiantes = new ArrayList<>();
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentenciaConsultarEstudiantes =
+                conexion.prepareStatement(CONSULTAR_ESTUDIANTES);
+                ResultSet resultado = sentenciaConsultarEstudiantes.executeQuery()) {
+
+            while (resultado.next()) {
+                EstudianteDTO estudianteDTO = new EstudianteDTO(
+                        resultado.getString("matricula"),
+                        resultado.getString("nombre"),
+                        resultado.getString("apellido_paterno"),
+                        resultado.getString("apellido_materno"),
+                        resultado.getString("correo"),
+                        resultado.getString("area_clinica"),
+                        resultado.getString("nombre_tutor"),
+                        resultado.getString("apellido_paterno_tutor"),
+                        resultado.getString("apellido_materno_tutor")
+                );
+                estudiantes.add(estudianteDTO);
+            }
+
+            return estudiantes;
+
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al consultar los estudiantes",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento",
+                    excepcionSQL);
+        }
+    }
+    
+    @Override
+    public List<AreaClinica> obtenerAreasClinicasDisponiblesParaFiltro()
+            throws RuntimeException {
+        List<AreaClinica> areasClinicas = new ArrayList<>();
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentenciaConsultarAreas =
+                conexion.prepareStatement(
+                        CONSULTAR_AREAS_CLINICAS_DISPONIBLES_PARA_FILTRO);
+                ResultSet resultado = sentenciaConsultarAreas.executeQuery()) {
+
+            while (resultado.next()) {
+                AreaClinica areaClinica = new AreaClinica();
+                areaClinica.setIdAreaClinica(resultado.getInt("id_area_clinica"));
+                areaClinica.setNombre(resultado.getString("nombre"));
+
+                areasClinicas.add(areaClinica);
+            }
+
+            return areasClinicas;
+
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "Error al consultar las áreas clínicas disponibles para el filtro",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento",
+                    excepcionSQL);
+        }
+    }
+    
+    @Override
+    public List<EstudianteDTO> consultarEstudiantesPorAreaClinica(int idAreaClinica)
+            throws RuntimeException {
+        List<EstudianteDTO> estudiantes = new ArrayList<>();
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentenciaConsultarEstudiantes
+                = conexion.prepareStatement(CONSULTAR_ESTUDIANTES_POR_AREA_CLINICA)) {
+
+            sentenciaConsultarEstudiantes.setInt(1, idAreaClinica);
+
+            try (ResultSet resultado = sentenciaConsultarEstudiantes.executeQuery()) {
+                while (resultado.next()) {
+                    EstudianteDTO estudianteDTO = new EstudianteDTO(
+                            resultado.getString("matricula"),
+                            resultado.getString("nombre"),
+                            resultado.getString("apellido_paterno"),
+                            resultado.getString("apellido_materno"),
+                            resultado.getString("correo"),
+                            resultado.getString("area_clinica"),
+                            resultado.getString("nombre_tutor"),
+                            resultado.getString("apellido_paterno_tutor"),
+                            resultado.getString("apellido_materno_tutor")
+                    );
+
+                    estudiantes.add(estudianteDTO);
+                }
+            }
+
+            return estudiantes;
+
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "Error al consultar los estudiantes por área clínica",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento",
+                    excepcionSQL);
+        }
+    }
+
 }

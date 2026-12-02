@@ -2,7 +2,6 @@ package sgracme.gui.controlador;
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
@@ -107,7 +106,7 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
                 Utilidades.mostrarAlertaSimple(TITULO_BUSQUEDA, MENSAJE_SIN_RESULTADOS,
                         Alert.AlertType.INFORMATION);
             }
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "Falló la búsqueda de estudiantes.", excepcion);
             Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
                     Alert.AlertType.ERROR);

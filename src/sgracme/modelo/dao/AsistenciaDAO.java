@@ -10,6 +10,8 @@ import java.sql.Time;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import sgracme.dominio.contrato.IAsistenciaRepositorio;
 import sgracme.dominio.pojo.Asistencia;
 import sgracme.modelo.ConexionBD;
@@ -21,6 +23,8 @@ import sgracme.modelo.ConexionBD;
  */
 public class AsistenciaDAO implements IAsistenciaRepositorio {
 
+    private static final Logger REGISTRADOR = Logger.getLogger(AsistenciaDAO.class.getName());
+
     private static final String CONSULTAR_ASISTENCIAS =
             "SELECT id_asistencia, fecha, hora, tipo, id_estudiante "
             + "FROM asistencia WHERE id_estudiante = ? AND fecha = ? "
@@ -31,23 +35,35 @@ public class AsistenciaDAO implements IAsistenciaRepositorio {
 
     @Override
     public List<Asistencia> obtenerAsistenciasPorEstudianteYFecha(int idEstudiante,
-            LocalDate fecha) throws SQLException {
+            LocalDate fecha) throws RuntimeException {
         List<Asistencia> asistencias = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(CONSULTAR_ASISTENCIAS)) {
             sentencia.setInt(1, idEstudiante);
             sentencia.setDate(2, Date.valueOf(fecha));
+
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
-                    asistencias.add(convertirAsistencia(resultado));
+                    asistencias.add(new Asistencia(
+                            resultado.getInt("id_asistencia"),
+                            resultado.getDate("fecha").toLocalDate(),
+                            resultado.getTime("hora").toLocalTime(),
+                            resultado.getString("tipo"),
+                            resultado.getInt("id_estudiante")
+                    ));
                 }
             }
+            return asistencias;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al consultar las asistencias del día",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
-        return asistencias;
     }
 
     @Override
-    public int registrarAsistencia(Asistencia asistencia) throws SQLException {
+    public int registrarAsistencia(Asistencia asistencia) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_ASISTENCIA,
                         Statement.RETURN_GENERATED_KEYS)) {
@@ -55,26 +71,21 @@ public class AsistenciaDAO implements IAsistenciaRepositorio {
             sentencia.setTime(2, Time.valueOf(asistencia.getHora()));
             sentencia.setString(3, asistencia.getTipo());
             sentencia.setInt(4, asistencia.getIdEstudiante());
-            if (sentencia.executeUpdate() != 1) {
+
+            int filasAfectadas = sentencia.executeUpdate();
+            if (filasAfectadas != 1) {
                 throw new SQLException("No se pudo registrar la asistencia.");
             }
 
-            try (ResultSet claves = sentencia.getGeneratedKeys()) {
-                if (!claves.next()) {
-                    throw new SQLException("No se obtuvo el identificador de la asistencia.");
+            try (ResultSet idGenerado = sentencia.getGeneratedKeys()) {
+                if (!idGenerado.next()) {
+                    throw new SQLException("No se pudo recuperar el ID de la asistencia.");
                 }
-                return claves.getInt(1);
+                return idGenerado.getInt(1);
             }
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al registrar la asistencia", excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
-
-    private Asistencia convertirAsistencia(ResultSet resultado) throws SQLException {
-        return new Asistencia(
-                resultado.getInt("id_asistencia"),
-                resultado.getDate("fecha").toLocalDate(),
-                resultado.getTime("hora").toLocalTime(),
-                resultado.getString("tipo"),
-                resultado.getInt("id_estudiante")
-        );
-    }
-}
+}   

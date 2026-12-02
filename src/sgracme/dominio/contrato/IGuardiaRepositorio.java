@@ -13,14 +13,14 @@ import sgracme.dominio.pojo.HorarioGuardia;
  */
 public interface IGuardiaRepositorio {
 
-    List<Guardia> obtenerGuardiasPorEstudiante(int idEstudiante) throws SQLException;
+    List<Guardia> obtenerGuardiasPorEstudiante(int idEstudiante) throws RuntimeException;
 
-    List<HorarioGuardia> obtenerHorariosPorEstudiante(int idEstudiante) throws SQLException;
-    
+    List<HorarioGuardia> obtenerHorariosPorEstudiante(int idEstudiante) throws RuntimeException;
+
     GuardiaDTO consultarGuardia(int idGuardia) throws SQLException;
-    
+
     boolean isGuardiaDuplicada(GuardiaDTO guardiaDTO) throws SQLException;
-    
+
     int actualizarGuardia(GuardiaDTO guardiaDTO) throws SQLException;
 
     boolean hasEstudiantesAsignados(int idGuardia) throws SQLException;

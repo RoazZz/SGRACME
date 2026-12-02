@@ -1,6 +1,5 @@
 package sgracme.dominio;
 
-import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -48,7 +47,7 @@ public class EstudianteDM {
     }
 
     public Usuario crearCuentaDeEstudiante(String matricula, String contrasenia)
-            throws SQLException {
+            throws RuntimeException {
         Optional<Rol> rol = rolDAO.obtenerRolPorNombre(Rol.NOMBRE_ESTUDIANTE);
         if (!rol.isPresent()) {
             throw new IllegalStateException(MENSAJE_ROL_INEXISTENTE);

@@ -12,10 +12,10 @@ import sgracme.dominio.pojo.Residencia;
  */
 public interface IResidenciaRepositorio {
 
-    int contarEstudiantesPorAreaClinica(int idAreaClinica) throws SQLException;
+    int contarEstudiantesPorAreaClinica(int idAreaClinica) throws RuntimeException;
 
-    void registrarResidencias(List<Integer> idsEstudiantes, Residencia residencia)
-            throws SQLException;
-    
+    void registrarResidencias(List<Integer> idsEstudiantes, Residencia residencia) throws RuntimeException;
+
     boolean hasEstudiantesAsignados(int idAreaClinica) throws SQLException;
+    
 }

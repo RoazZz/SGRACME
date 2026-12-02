@@ -4,22 +4,32 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Optional;
 import sgracme.dominio.contrato.IAutenticacionRepositorio;
 import sgracme.dominio.pojo.SesionUsuario;
 import sgracme.modelo.ConexionBD;
 
 /**
- * Implementa la consulta que valida las credenciales de un usuario y recupera
- * el rol y los datos del estudiante o del personal asociado.
+ * Implementa las consultas que validan las credenciales de un usuario y
+ * recuperan el rol y los datos del estudiante o del personal asociado.
  *
  * @author Ignacio Calixto León
  */
 public class AutenticacionDAO implements IAutenticacionRepositorio {
 
+    public static final int CREDENCIALES_INCORRECTAS = -1;
+
     private static final String ESTADO_ACTIVO = "activo";
 
-    private static final String AUTENTICAR_USUARIO =
+    private static final String MENSAJE_ERROR_CONSULTA =
+            "No se pudo consultar las credenciales. Por favor, inténtelo más tarde.";
+    private static final String MENSAJE_DATOS_INCOMPLETOS =
+            "Error en la integridad de los datos. Por favor, inténtelo más tarde.";
+
+    private static final String VERIFICAR_CREDENCIALES =
+            "SELECT id_usuario FROM usuario "
+            + "WHERE nombre_usuario = ? AND contrasenia = ?";
+
+    private static final String CONSULTAR_SESION_USUARIO =
             "SELECT usuario.id_usuario, usuario.nombre_usuario, rol.nombre_rol, "
             + "estudiante.id_estudiante, estudiante.estado AS estado_estudiante, "
             + "estudiante.nombre AS nombre_estudiante, "
@@ -33,51 +43,70 @@ public class AutenticacionDAO implements IAutenticacionRepositorio {
             + "INNER JOIN rol ON rol.id_rol = usuario.id_rol "
             + "LEFT JOIN estudiante ON estudiante.id_usuario = usuario.id_usuario "
             + "LEFT JOIN personal ON personal.id_usuario = usuario.id_usuario "
-            + "WHERE usuario.nombre_usuario = ? AND usuario.contrasenia = ?";
+            + "WHERE usuario.id_usuario = ?";
 
     @Override
-    public Optional<SesionUsuario> autenticar(String nombreUsuario, String contraseniaCifrada)
-            throws SQLException {
+    public int verificarCredenciales(String nombreUsuario, String contraseniaCifrada)
+            throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(AUTENTICAR_USUARIO)) {
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(VERIFICAR_CREDENCIALES)) {
             sentencia.setString(1, nombreUsuario);
             sentencia.setString(2, contraseniaCifrada);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 if (resultado.next()) {
-                    return Optional.of(convertirSesion(resultado));
+                    return resultado.getInt("id_usuario");
                 }
-                return Optional.empty();
+                return CREDENCIALES_INCORRECTAS;
             }
+        } catch (SQLException excepcion) {
+            throw new RuntimeException(MENSAJE_ERROR_CONSULTA, excepcion);
         }
     }
 
-    private SesionUsuario convertirSesion(ResultSet resultado) throws SQLException {
-        SesionUsuario sesion = new SesionUsuario();
-        sesion.setIdUsuario(resultado.getInt("id_usuario"));
-        sesion.setNombreUsuario(resultado.getString("nombre_usuario"));
-        sesion.setNombreRol(resultado.getString("nombre_rol"));
+    @Override
+    public SesionUsuario obtenerSesionUsuario(int idUsuario) throws RuntimeException {
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(CONSULTAR_SESION_USUARIO)) {
+            sentencia.setInt(1, idUsuario);
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                if (!resultado.next()) {
+                    throw new RuntimeException(MENSAJE_DATOS_INCOMPLETOS);
+                }
 
-        int idEstudiante = resultado.getInt("id_estudiante");
-        if (!resultado.wasNull()) {
-            sesion.setIdEstudiante(idEstudiante);
-            sesion.setNombreCompleto(armarNombreCompleto(
-                    resultado.getString("nombre_estudiante"),
-                    resultado.getString("apellido_paterno_estudiante"),
-                    resultado.getString("apellido_materno_estudiante")));
-            sesion.setActivo(ESTADO_ACTIVO.equals(resultado.getString("estado_estudiante")));
-            return sesion;
-        }
+                SesionUsuario sesion = new SesionUsuario();
+                sesion.setIdUsuario(resultado.getInt("id_usuario"));
+                sesion.setNombreUsuario(resultado.getString("nombre_usuario"));
+                sesion.setNombreRol(resultado.getString("nombre_rol"));
 
-        int idPersonal = resultado.getInt("id_personal");
-        if (!resultado.wasNull()) {
-            sesion.setIdPersonal(idPersonal);
-            sesion.setNombreCompleto(armarNombreCompleto(
-                    resultado.getString("nombre_personal"),
-                    resultado.getString("apellido_paterno_personal"),
-                    resultado.getString("apellido_materno_personal")));
-            sesion.setActivo(ESTADO_ACTIVO.equals(resultado.getString("estado_personal")));
+                int idEstudiante = resultado.getInt("id_estudiante");
+                if (!resultado.wasNull()) {
+                    sesion.setIdEstudiante(idEstudiante);
+                    sesion.setNombreCompleto(armarNombreCompleto(
+                            resultado.getString("nombre_estudiante"),
+                            resultado.getString("apellido_paterno_estudiante"),
+                            resultado.getString("apellido_materno_estudiante")));
+                    sesion.setActivo(
+                            ESTADO_ACTIVO.equals(resultado.getString("estado_estudiante")));
+                    return sesion;
+                }
+
+                int idPersonal = resultado.getInt("id_personal");
+                if (!resultado.wasNull()) {
+                    sesion.setIdPersonal(idPersonal);
+                    sesion.setNombreCompleto(armarNombreCompleto(
+                            resultado.getString("nombre_personal"),
+                            resultado.getString("apellido_paterno_personal"),
+                            resultado.getString("apellido_materno_personal")));
+                    sesion.setActivo(
+                            ESTADO_ACTIVO.equals(resultado.getString("estado_personal")));
+                }
+                return sesion;
+            }
+        } catch (SQLException excepcion) {
+            throw new RuntimeException(MENSAJE_ERROR_CONSULTA, excepcion);
         }
-        return sesion;
     }
 
     private String armarNombreCompleto(String nombre, String apellidoPaterno,

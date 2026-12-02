@@ -2,7 +2,6 @@ package sgracme.gui.controlador;
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -180,7 +179,7 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
                 return;
             }
             guardarAsistencia(esEntrada, fecha, hora);
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la consulta de las asistencias del estudiante.",
                     excepcion);
         }
@@ -239,7 +238,7 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
                             esEntrada ? TIPO_ENTRADA.toLowerCase() : TIPO_SALIDA.toLowerCase()),
                     Alert.AlertType.INFORMATION);
             regresar();
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló el registro de la asistencia extemporánea.",
                     excepcion);
         }
@@ -296,7 +295,7 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
             horariosDeGuardia =
                     guardiaDAO.obtenerHorariosPorEstudiante(estudiante.getIdEstudiante());
             lblGuardia.setText(String.format(FORMATO_GUARDIAS, armarGuardias(guardias)));
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             btnRegistrar.setDisable(true);
             avisarErrorDeBaseDeDatos("Falló la consulta de las guardias del estudiante.",
                     excepcion);
@@ -356,7 +355,7 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
         Utilidades.mostrarAlertaSimple(TITULO_EXTEMPORANEA, mensaje, Alert.AlertType.WARNING);
     }
 
-    private void avisarErrorDeBaseDeDatos(String detalle, SQLException excepcion) {
+    private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
         Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
                 Alert.AlertType.ERROR);

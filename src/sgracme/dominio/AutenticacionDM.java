@@ -1,8 +1,6 @@
 package sgracme.dominio;
 
-import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.util.Optional;
 import sgracme.dominio.contrato.IAutenticacionRepositorio;
 import sgracme.dominio.pojo.SesionUsuario;
 import sgracme.modelo.dao.AutenticacionDAO;
@@ -30,18 +28,24 @@ public class AutenticacionDM {
     private int intentosFallidos;
     private LocalDateTime finDelBloqueo;
 
-    public Optional<SesionUsuario> iniciarSesion(String nombreUsuario, String contrasenia)
-            throws SQLException {
+    public SesionUsuario iniciarSesion(String nombreUsuario, String contrasenia)
+            throws RuntimeException {
         validarQueNoEsteBloqueada();
         validarCamposObligatorios(nombreUsuario, contrasenia);
 
-        Optional<SesionUsuario> sesion = autenticacionDAO.autenticar(nombreUsuario,
+        int idUsuario = autenticacionDAO.verificarCredenciales(nombreUsuario,
                 Utilidades.generarCifradoSHA256(contrasenia));
+        if (idUsuario == AutenticacionDAO.CREDENCIALES_INCORRECTAS) {
+            registrarIntentoFallido();
+            return null;
+        }
+
+        SesionUsuario sesion = autenticacionDAO.obtenerSesionUsuario(idUsuario);
         // El CU-26 responde igual ante credenciales erróneas y cuentas inactivas,
         // para no revelar que la cuenta existe.
-        if (!sesion.isPresent() || !esCuentaUtilizable(sesion.get())) {
+        if (!esCuentaUtilizable(sesion)) {
             registrarIntentoFallido();
-            return Optional.empty();
+            return null;
         }
 
         reiniciarIntentos();

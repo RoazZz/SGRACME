@@ -143,7 +143,7 @@ public class FXMLHorarioGeneralControlador implements Initializable {
                 lblMatricula.setText(
                         String.format(FORMATO_MATRICULA, estudiante.get().getMatricula()));
             }
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la consulta de la matrícula del estudiante.",
                     excepcion);
         }
@@ -166,11 +166,13 @@ public class FXMLHorarioGeneralControlador implements Initializable {
                         Alert.AlertType.INFORMATION);
             }
         } catch (SQLException excepcion) {
+            avisarErrorDeBaseDeDatos("Falló la consulta de los cursos del horario.", excepcion);
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la consulta del horario general.", excepcion);
         }
     }
 
-    private List<BloqueHorario> armarBloquesDeGuardias(int idEstudiante) throws SQLException {
+    private List<BloqueHorario> armarBloquesDeGuardias(int idEstudiante) {
         Map<Integer, String> tiposPorGuardia = new HashMap<>();
         for (Guardia guardia : guardiaDAO.obtenerGuardiasPorEstudiante(idEstudiante)) {
             tiposPorGuardia.put(guardia.getIdGuardia(), guardia.getTipo());
@@ -221,7 +223,7 @@ public class FXMLHorarioGeneralControlador implements Initializable {
         return bloques;
     }
 
-    private void avisarErrorDeBaseDeDatos(String detalle, SQLException excepcion) {
+    private void avisarErrorDeBaseDeDatos(String detalle, Exception excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
         Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
                 Alert.AlertType.ERROR);

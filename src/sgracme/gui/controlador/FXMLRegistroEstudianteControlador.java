@@ -2,7 +2,6 @@ package sgracme.gui.controlador;
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -174,7 +173,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         } catch (IllegalStateException excepcion) {
             Utilidades.mostrarAlertaSimple(TITULO_REGISTRO, excepcion.getMessage(),
                     Alert.AlertType.WARNING);
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "Falló el guardado del estudiante.", excepcion);
             Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
                     Alert.AlertType.ERROR);
@@ -207,15 +206,14 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
             Utilidades.mostrarAlertaSimple(TITULO_EDICION, MENSAJE_EXITO_INACTIVAR,
                     Alert.AlertType.INFORMATION);
             regresar();
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "Falló la inactivación del estudiante.", excepcion);
             Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
                     Alert.AlertType.ERROR);
         }
     }
 
-    private void registrarEstudiante(Estudiante estudiante, String contrasenia)
-            throws SQLException {
+    private void registrarEstudiante(Estudiante estudiante, String contrasenia) {
         Usuario cuenta = estudianteDM.crearCuentaDeEstudiante(estudiante.getMatricula(),
                 contrasenia);
         estudianteDAO.registrarEstudiante(estudiante, cuenta);
@@ -224,7 +222,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         regresar();
     }
 
-    private void guardarCambios(Estudiante estudiante) throws SQLException {
+    private void guardarCambios(Estudiante estudiante) {
         if (!estudianteDAO.editarEstudiante(estudiante)) {
             Utilidades.mostrarAlertaSimple(TITULO_EDICION, MENSAJE_SIN_CAMBIOS,
                     Alert.AlertType.WARNING);

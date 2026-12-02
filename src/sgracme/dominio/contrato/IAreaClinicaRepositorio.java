@@ -11,15 +11,15 @@ import sgracme.dominio.pojo.AreaClinica;
  */
 public interface IAreaClinicaRepositorio {
 
-    List<AreaClinica> obtenerAreasClinicas() throws SQLException;
+    List<AreaClinica> obtenerAreasClinicas() throws RuntimeException;
 
-    List<AreaClinica> buscarAreasClinicasPorNombre(String nombre) throws SQLException;
-    
+    List<AreaClinica> buscarAreasClinicasPorNombre(String nombre) throws RuntimeException;
+
     AreaClinica consultarAreaClinica(int idAreaClinica) throws SQLException;
 
     boolean isAreaClinicaDuplicada(String nombre, int idAreaClinica) throws SQLException;
 
     int actualizarAreaClinica(AreaClinica areaClinica) throws SQLException;
-    
+
     int inactivarAreaClinica(int idAreaClinica) throws SQLException;
 }

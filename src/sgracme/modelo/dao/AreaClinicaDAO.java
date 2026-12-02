@@ -6,6 +6,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import sgracme.dominio.contrato.IAreaClinicaRepositorio;
 import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.AreaClinica;
@@ -17,10 +19,18 @@ import sgracme.modelo.ConexionBD;
  * @author Ignacio Calixto León
  */
 public class AreaClinicaDAO implements IAreaClinicaRepositorio {
+    private static final Logger REGISTRADOR = Logger.getLogger(AreaClinicaDAO.class.getName());
 
     private static final String CONSULTAR_AREAS_CLINICAS =
             "SELECT id_area_clinica, nombre, descripcion, limite_estudiantes, estado "
-            + "FROM area_clinica";
+            + "FROM area_clinica "
+            + "ORDER BY nombre, id_area_clinica";
+
+    private static final String BUSCAR_AREAS_CLINICAS_POR_NOMBRE =
+            "SELECT id_area_clinica, nombre, descripcion, limite_estudiantes, estado "
+            + "FROM area_clinica "
+            + "WHERE LOCATE(?, nombre) > 0 "
+            + "ORDER BY nombre, id_area_clinica";
 
     private static final String ORDENAR_AREAS_CLINICAS = " ORDER BY nombre, id_area_clinica";
     
@@ -52,63 +62,56 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
     
 
     @Override
-    public List<AreaClinica> obtenerAreasClinicas() throws SQLException {
-        String consulta = CONSULTAR_AREAS_CLINICAS + ORDENAR_AREAS_CLINICAS;
+    public List<AreaClinica> obtenerAreasClinicas() throws RuntimeException {
         List<AreaClinica> areasClinicas = new ArrayList<>();
 
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta);
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(CONSULTAR_AREAS_CLINICAS);
                 ResultSet resultado = sentencia.executeQuery()) {
-
             while (resultado.next()) {
-                Estado estado = Estado.obtenerPorValorBaseDatos(
-                        resultado.getString("estado"));
-
-                AreaClinica areaClinica = new AreaClinica(
+                areasClinicas.add(new AreaClinica(
                         resultado.getInt("id_area_clinica"),
                         resultado.getString("nombre"),
                         resultado.getString("descripcion"),
                         resultado.getInt("limite_estudiantes"),
-                        estado
-                );
-
-                areasClinicas.add(areaClinica);
+                        Estado.obtenerPorValorBaseDatos(resultado.getString("estado"))
+                ));
             }
+            return areasClinicas;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al consultar las áreas clínicas", excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
-
-        return areasClinicas;
     }
 
     @Override
-    public List<AreaClinica> buscarAreasClinicasPorNombre(String nombre) throws SQLException {
-        String consulta = CONSULTAR_AREAS_CLINICAS + " WHERE LOCATE(?, nombre) > 0"
-                + ORDENAR_AREAS_CLINICAS;
+    public List<AreaClinica> buscarAreasClinicasPorNombre(String nombre)
+            throws RuntimeException {
         List<AreaClinica> areasClinicas = new ArrayList<>();
 
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
-
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(BUSCAR_AREAS_CLINICAS_POR_NOMBRE)) {
             sentencia.setString(1, nombre);
 
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
-                    Estado estado = Estado.obtenerPorValorBaseDatos(
-                            resultado.getString("estado"));
-
-                    AreaClinica areaClinica = new AreaClinica(
+                    areasClinicas.add(new AreaClinica(
                             resultado.getInt("id_area_clinica"),
                             resultado.getString("nombre"),
                             resultado.getString("descripcion"),
                             resultado.getInt("limite_estudiantes"),
-                            estado
-                    );
-
-                    areasClinicas.add(areaClinica);
+                            Estado.obtenerPorValorBaseDatos(resultado.getString("estado"))
+                    ));
                 }
             }
+            return areasClinicas;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al buscar las áreas clínicas por nombre",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
-
-        return areasClinicas;
     }
 
     @Override

@@ -8,6 +8,8 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
 import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Estudiante;
@@ -21,20 +23,35 @@ import sgracme.modelo.ConexionBD;
  */
 public class EstudianteDAO implements IEstudianteRepositorio {
 
-    private static final String CONSULTAR_ESTUDIANTES =
+    private static final Logger REGISTRADOR = Logger.getLogger(EstudianteDAO.class.getName());
+
+    private static final String CONSULTAR_ESTUDIANTE_POR_ID =
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
             + "correo, telefono, genero, estado, id_usuario, id_personal "
-            + "FROM estudiante";
+            + "FROM estudiante "
+            + "WHERE id_estudiante = ?";
 
-    private static final String FILTRAR_DUPLICADOS =
-            " WHERE (matricula = ? OR correo = ? OR telefono = ?) AND id_estudiante <> ?";
+    private static final String BUSCAR_ESTUDIANTES_POR_MATRICULA =
+            "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
+            + "correo, telefono, genero, estado, id_usuario, id_personal "
+            + "FROM estudiante "
+            + "WHERE LOCATE(?, matricula) > 0 "
+            + "ORDER BY matricula, id_estudiante";
 
-    private static final String ORDENAR_ESTUDIANTES = " ORDER BY matricula, id_estudiante";
+    private static final String CONSULTAR_ESTUDIANTES_DUPLICADOS =
+            "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
+            + "correo, telefono, genero, estado, id_usuario, id_personal "
+            + "FROM estudiante "
+            + "WHERE (matricula = ? OR correo = ? OR telefono = ?) AND id_estudiante <> ?";
 
-    private static final String FILTRAR_SIN_AREA_CLINICA =
-            " WHERE estado = 'activo' AND NOT EXISTS ("
+    private static final String CONSULTAR_ESTUDIANTES_SIN_AREA_CLINICA =
+            "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
+            + "correo, telefono, genero, estado, id_usuario, id_personal "
+            + "FROM estudiante "
+            + "WHERE estado = 'activo' AND NOT EXISTS ("
             + "SELECT 1 FROM residencia "
-            + "WHERE residencia.id_estudiante = estudiante.id_estudiante)";
+            + "WHERE residencia.id_estudiante = estudiante.id_estudiante) "
+            + "ORDER BY matricula, id_estudiante";
 
     private static final String EDITAR_ESTUDIANTE =
             "UPDATE estudiante "
@@ -55,79 +72,238 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
     @Override
-    public Optional<Estudiante> obtenerEstudiantePorId(int idEstudiante) throws SQLException {
-        String consulta = CONSULTAR_ESTUDIANTES + " WHERE id_estudiante = ?";
+    public Optional<Estudiante> obtenerEstudiantePorId(int idEstudiante)
+            throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(CONSULTAR_ESTUDIANTE_POR_ID)) {
             sentencia.setInt(1, idEstudiante);
+
             try (ResultSet resultado = sentencia.executeQuery()) {
-                if (resultado.next()) {
-                    return Optional.of(convertirEstudiante(resultado));
+                if (!resultado.next()) {
+                    return Optional.empty();
                 }
-                return Optional.empty();
+
+                Integer idPersonal = resultado.getInt("id_personal");
+                if (resultado.wasNull()) {
+                    idPersonal = null;
+                }
+
+                return Optional.of(new Estudiante(
+                        resultado.getInt("id_estudiante"),
+                        resultado.getString("nombre"),
+                        resultado.getString("apellido_paterno"),
+                        resultado.getString("apellido_materno"),
+                        resultado.getString("matricula"),
+                        resultado.getString("correo"),
+                        resultado.getString("telefono"),
+                        resultado.getString("genero"),
+                        Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
+                        resultado.getInt("id_usuario"),
+                        idPersonal
+                ));
             }
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al consultar el estudiante por ID",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
 
     @Override
-    public List<Estudiante> buscarEstudiantesPorMatricula(String matricula) throws SQLException {
-        String consulta = CONSULTAR_ESTUDIANTES + " WHERE LOCATE(?, matricula) > 0"
-                + ORDENAR_ESTUDIANTES;
+    public List<Estudiante> buscarEstudiantesPorMatricula(String matricula)
+            throws RuntimeException {
+        List<Estudiante> estudiantes = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(BUSCAR_ESTUDIANTES_POR_MATRICULA)) {
             sentencia.setString(1, matricula);
-            return leerEstudiantes(sentencia);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                while (resultado.next()) {
+                    Integer idPersonal = resultado.getInt("id_personal");
+                    if (resultado.wasNull()) {
+                        idPersonal = null;
+                    }
+
+                    estudiantes.add(new Estudiante(
+                            resultado.getInt("id_estudiante"),
+                            resultado.getString("nombre"),
+                            resultado.getString("apellido_paterno"),
+                            resultado.getString("apellido_materno"),
+                            resultado.getString("matricula"),
+                            resultado.getString("correo"),
+                            resultado.getString("telefono"),
+                            resultado.getString("genero"),
+                            Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
+                            resultado.getInt("id_usuario"),
+                            idPersonal
+                    ));
+                }
+            }
+            return estudiantes;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al buscar estudiantes por matrícula",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
 
     @Override
     public List<Estudiante> obtenerEstudiantesDuplicados(Estudiante estudiante)
-            throws SQLException {
-        String consulta = CONSULTAR_ESTUDIANTES + FILTRAR_DUPLICADOS;
+            throws RuntimeException {
+        List<Estudiante> estudiantes = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(CONSULTAR_ESTUDIANTES_DUPLICADOS)) {
             sentencia.setString(1, estudiante.getMatricula());
             sentencia.setString(2, estudiante.getCorreo());
             sentencia.setString(3, estudiante.getTelefono());
             sentencia.setInt(4, estudiante.getIdEstudiante());
-            return leerEstudiantes(sentencia);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                while (resultado.next()) {
+                    Integer idPersonal = resultado.getInt("id_personal");
+                    if (resultado.wasNull()) {
+                        idPersonal = null;
+                    }
+
+                    estudiantes.add(new Estudiante(
+                            resultado.getInt("id_estudiante"),
+                            resultado.getString("nombre"),
+                            resultado.getString("apellido_paterno"),
+                            resultado.getString("apellido_materno"),
+                            resultado.getString("matricula"),
+                            resultado.getString("correo"),
+                            resultado.getString("telefono"),
+                            resultado.getString("genero"),
+                            Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
+                            resultado.getInt("id_usuario"),
+                            idPersonal
+                    ));
+                }
+            }
+            return estudiantes;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al consultar los estudiantes duplicados",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
 
     @Override
-    public List<Estudiante> obtenerEstudiantesDisponiblesParaAreaClinica() throws SQLException {
-        String consulta = CONSULTAR_ESTUDIANTES + FILTRAR_SIN_AREA_CLINICA + ORDENAR_ESTUDIANTES;
+    public List<Estudiante> obtenerEstudiantesDisponiblesParaAreaClinica()
+            throws RuntimeException {
+        List<Estudiante> estudiantes = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
-            return leerEstudiantes(sentencia);
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(CONSULTAR_ESTUDIANTES_SIN_AREA_CLINICA);
+                ResultSet resultado = sentencia.executeQuery()) {
+            while (resultado.next()) {
+                Integer idPersonal = resultado.getInt("id_personal");
+                if (resultado.wasNull()) {
+                    idPersonal = null;
+                }
+
+                estudiantes.add(new Estudiante(
+                        resultado.getInt("id_estudiante"),
+                        resultado.getString("nombre"),
+                        resultado.getString("apellido_paterno"),
+                        resultado.getString("apellido_materno"),
+                        resultado.getString("matricula"),
+                        resultado.getString("correo"),
+                        resultado.getString("telefono"),
+                        resultado.getString("genero"),
+                        Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
+                        resultado.getInt("id_usuario"),
+                        idPersonal
+                ));
+            }
+            return estudiantes;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "Error al consultar los estudiantes sin área clínica", excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
 
     @Override
-    public int registrarEstudiante(Estudiante estudiante, Usuario usuario) throws SQLException {
+    public int registrarEstudiante(Estudiante estudiante, Usuario usuario)
+            throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             conexion.setAutoCommit(false);
+
             try {
-                // El usuario y el estudiante se guardan juntos porque el ERS prohíbe
-                // que un formulario interrumpido deje registros huérfanos.
-                usuario.setIdUsuario(guardarCuenta(conexion, usuario));
+                try (PreparedStatement sentenciaUsuario = conexion.prepareStatement(
+                        REGISTRAR_USUARIO, Statement.RETURN_GENERATED_KEYS)) {
+                    sentenciaUsuario.setString(1, usuario.getNombreUsuario());
+                    sentenciaUsuario.setString(2, usuario.getContrasenia());
+                    sentenciaUsuario.setInt(3, usuario.getIdRol());
+
+                    int filasAfectadas = sentenciaUsuario.executeUpdate();
+                    if (filasAfectadas != 1) {
+                        throw new SQLException("No se pudo registrar la cuenta del estudiante.");
+                    }
+
+                    try (ResultSet idUsuarioGenerado = sentenciaUsuario.getGeneratedKeys()) {
+                        if (!idUsuarioGenerado.next()) {
+                            throw new SQLException("No se pudo recuperar el ID del usuario.");
+                        }
+                        usuario.setIdUsuario(idUsuarioGenerado.getInt(1));
+                    }
+                }
+
                 estudiante.setIdUsuario(usuario.getIdUsuario());
-                int idEstudiante = guardarDatosDelEstudiante(conexion, estudiante);
+
+                int idEstudiante;
+                try (PreparedStatement sentenciaEstudiante = conexion.prepareStatement(
+                        REGISTRAR_ESTUDIANTE, Statement.RETURN_GENERATED_KEYS)) {
+                    sentenciaEstudiante.setString(1, estudiante.getNombre());
+                    sentenciaEstudiante.setString(2, estudiante.getApellidoPaterno());
+                    sentenciaEstudiante.setString(3, estudiante.getApellidoMaterno());
+                    sentenciaEstudiante.setString(4, estudiante.getMatricula());
+                    sentenciaEstudiante.setString(5, estudiante.getCorreo());
+                    sentenciaEstudiante.setString(6, estudiante.getTelefono());
+                    sentenciaEstudiante.setString(7, estudiante.getGenero());
+                    sentenciaEstudiante.setInt(8, estudiante.getIdUsuario());
+
+                    int filasAfectadas = sentenciaEstudiante.executeUpdate();
+                    if (filasAfectadas != 1) {
+                        throw new SQLException("No se pudo registrar el estudiante.");
+                    }
+
+                    try (ResultSet idEstudianteGenerado =
+                            sentenciaEstudiante.getGeneratedKeys()) {
+                        if (!idEstudianteGenerado.next()) {
+                            throw new SQLException("No se pudo recuperar el ID del estudiante.");
+                        }
+                        idEstudiante = idEstudianteGenerado.getInt(1);
+                    }
+                }
+
                 conexion.commit();
                 return idEstudiante;
-            } catch (SQLException | RuntimeException excepcion) {
+
+            } catch (SQLException excepcionSQL) {
                 try {
                     conexion.rollback();
                 } catch (SQLException excepcionReversion) {
-                    excepcion.addSuppressed(excepcionReversion);
+                    excepcionSQL.addSuppressed(excepcionReversion);
                 }
-                throw excepcion;
+                throw excepcionSQL;
             }
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al registrar al estudiante y su usuario",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
 
     @Override
-    public boolean editarEstudiante(Estudiante estudiante) throws SQLException {
+    public boolean editarEstudiante(Estudiante estudiante) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(EDITAR_ESTUDIANTE)) {
             sentencia.setString(1, estudiante.getNombre());
@@ -137,95 +313,26 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             sentencia.setString(5, estudiante.getTelefono());
             sentencia.setString(6, estudiante.getGenero());
             sentencia.setInt(7, estudiante.getIdEstudiante());
-            return sentencia.executeUpdate() == 1;
+
+            int filasAfectadas = sentencia.executeUpdate();
+            return filasAfectadas == 1;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al editar al estudiante", excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
 
     @Override
-    public boolean inactivarEstudiante(int idEstudiante) throws SQLException {
+    public boolean inactivarEstudiante(int idEstudiante) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(INACTIVAR_ESTUDIANTE)) {
             sentencia.setInt(1, idEstudiante);
-            return sentencia.executeUpdate() == 1;
-        }
-    }
 
-    private int guardarCuenta(Connection conexion, Usuario usuario) throws SQLException {
-        try (PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_USUARIO,
-                Statement.RETURN_GENERATED_KEYS)) {
-            sentencia.setString(1, usuario.getNombreUsuario());
-            sentencia.setString(2, usuario.getContrasenia());
-            sentencia.setInt(3, usuario.getIdRol());
-            if (sentencia.executeUpdate() != 1) {
-                throw new SQLException("No se pudo registrar la cuenta del estudiante.");
-            }
-            return obtenerClaveGenerada(sentencia);
+            int filasAfectadas = sentencia.executeUpdate();
+            return filasAfectadas == 1;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al inactivar al estudiante", excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
-    }
-
-    private int guardarDatosDelEstudiante(Connection conexion, Estudiante estudiante)
-            throws SQLException {
-        try (PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_ESTUDIANTE,
-                Statement.RETURN_GENERATED_KEYS)) {
-            sentencia.setString(1, estudiante.getNombre());
-            sentencia.setString(2, estudiante.getApellidoPaterno());
-            sentencia.setString(3, estudiante.getApellidoMaterno());
-            sentencia.setString(4, estudiante.getMatricula());
-            sentencia.setString(5, estudiante.getCorreo());
-            sentencia.setString(6, estudiante.getTelefono());
-            sentencia.setString(7, estudiante.getGenero());
-            sentencia.setInt(8, estudiante.getIdUsuario());
-            if (sentencia.executeUpdate() != 1) {
-                throw new SQLException("No se pudo registrar el estudiante.");
-            }
-            return obtenerClaveGenerada(sentencia);
-        }
-    }
-
-    private int obtenerClaveGenerada(PreparedStatement sentencia) throws SQLException {
-        try (ResultSet claves = sentencia.getGeneratedKeys()) {
-            if (!claves.next()) {
-                throw new SQLException("No se obtuvo el identificador del registro guardado.");
-            }
-            return claves.getInt(1);
-        }
-    }
-
-    private List<Estudiante> leerEstudiantes(PreparedStatement sentencia) throws SQLException {
-        List<Estudiante> estudiantes = new ArrayList<>();
-        try (ResultSet resultado = sentencia.executeQuery()) {
-            while (resultado.next()) {
-                estudiantes.add(convertirEstudiante(resultado));
-            }
-        }
-        return estudiantes;
-    }
-
-    private Estudiante convertirEstudiante(ResultSet resultado) throws SQLException {
-        Estado estado;
-        try {
-            estado = Estado.obtenerPorValorBaseDatos(resultado.getString("estado"));
-        } catch (IllegalArgumentException excepcion) {
-            throw new SQLException("El estudiante tiene un estado no reconocido.", excepcion);
-        }
-
-        Integer idPersonal = resultado.getInt("id_personal");
-        if (resultado.wasNull()) {
-            idPersonal = null;
-        }
-
-        return new Estudiante(
-                resultado.getInt("id_estudiante"),
-                resultado.getString("nombre"),
-                resultado.getString("apellido_paterno"),
-                resultado.getString("apellido_materno"),
-                resultado.getString("matricula"),
-                resultado.getString("correo"),
-                resultado.getString("telefono"),
-                resultado.getString("genero"),
-                estado,
-                resultado.getInt("id_usuario"),
-                idPersonal
-        );
     }
 }

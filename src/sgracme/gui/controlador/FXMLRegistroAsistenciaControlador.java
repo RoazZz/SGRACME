@@ -2,7 +2,6 @@ package sgracme.gui.controlador;
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -150,7 +149,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
             Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, mensaje,
                     Alert.AlertType.INFORMATION);
             actualizarBotonDeRegistro();
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló el registro de la asistencia.", excepcion);
         }
     }
@@ -192,7 +191,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
             if (!horariosDeHoy.isEmpty()) {
                 lblGuardia.setText(String.format(FORMATO_GUARDIA, armarHorariosDeHoy()));
             }
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la consulta de la guardia del estudiante.", excepcion);
         }
     }
@@ -230,7 +229,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
         int numeroDelDia = LocalDate.now().getDayOfWeek().getValue();
         return DiaSemana.values()[numeroDelDia - 1];
     }
-    
+
     private void actualizarBotonDeRegistro() {
         try {
             List<Asistencia> asistenciasDeHoy =
@@ -260,13 +259,13 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
             btnRegistrar.setDisable(true);
             Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, MENSAJE_ASISTENCIA_COMPLETA,
                     Alert.AlertType.INFORMATION);
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             btnRegistrar.setDisable(true);
             avisarErrorDeBaseDeDatos("Falló la consulta de las asistencias del día.", excepcion);
         }
     }
 
-    private void avisarErrorDeBaseDeDatos(String detalle, SQLException excepcion) {
+    private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
         Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
                 Alert.AlertType.ERROR);

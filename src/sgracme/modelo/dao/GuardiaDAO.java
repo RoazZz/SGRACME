@@ -111,13 +111,16 @@ public class GuardiaDAO implements IGuardiaRepositorio {
     
     
 
-    @Override
-    public List<Guardia> obtenerGuardiasPorEstudiante(int idEstudiante) throws SQLException {
+ @Override
+    public List<Guardia> obtenerGuardiasPorEstudiante(int idEstudiante)
+            throws RuntimeException {
         List<Guardia> guardias = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia =
-                conexion.prepareStatement(CONSULTAR_GUARDIAS_DEL_ESTUDIANTE)) {
+                        conexion.prepareStatement(CONSULTAR_GUARDIAS_DEL_ESTUDIANTE)) {
             sentencia.setInt(1, idEstudiante);
+
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
                     guardias.add(new Guardia(
@@ -129,32 +132,42 @@ public class GuardiaDAO implements IGuardiaRepositorio {
                     ));
                 }
             }
+            return guardias;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al consultar las guardias del estudiante",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
-        return guardias;
     }
 
     @Override
     public List<HorarioGuardia> obtenerHorariosPorEstudiante(int idEstudiante)
-            throws SQLException {
-        
+            throws RuntimeException {
         List<HorarioGuardia> horarios = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia =
-                conexion.prepareStatement(CONSULTAR_HORARIOS_DEL_ESTUDIANTE)) {
+                        conexion.prepareStatement(CONSULTAR_HORARIOS_DEL_ESTUDIANTE)) {
             sentencia.setInt(1, idEstudiante);
+
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
                     horarios.add(new HorarioGuardia(
                             resultado.getInt("id_horario_guardia"),
-                            DiaSemana.obtenerPorValorBaseDatos(resultado.getString("dia_semana")),
+                            DiaSemana.obtenerPorValorBaseDatos(
+                                    resultado.getString("dia_semana")),
                             resultado.getTime("hora_inicio").toLocalTime(),
                             resultado.getTime("hora_fin").toLocalTime(),
                             resultado.getInt("id_guardia")
                     ));
                 }
             }
+            return horarios;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al consultar los horarios del estudiante",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
-        return horarios;
     }
       
     @Override

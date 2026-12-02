@@ -3,7 +3,6 @@ package sgracme.gui.controlador;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URL;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -211,7 +210,7 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
         } catch (IllegalArgumentException | IllegalStateException excepcion) {
             Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, excepcion.getMessage(),
                     Alert.AlertType.WARNING);
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la asignación de estudiantes.", excepcion);
         }
     }
@@ -222,7 +221,7 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
                     residenciaDAO.contarEstudiantesPorAreaClinica(areaClinica.getIdAreaClinica());
             cupoDisponible = areaClinica.getLimiteEstudiantes() - asignados;
             lblCupoDisponible.setText(String.format(FORMATO_CUPO_DISPONIBLE, cupoDisponible));
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló el cálculo del cupo disponible.", excepcion);
         }
     }
@@ -236,7 +235,7 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
                 Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_SIN_ESTUDIANTES,
                         Alert.AlertType.INFORMATION);
             }
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la consulta de estudiantes disponibles.", excepcion);
         }
     }
@@ -254,7 +253,7 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
         }
     }
 
-    private void avisarErrorDeBaseDeDatos(String detalle, SQLException excepcion) {
+    private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
         Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
                 Alert.AlertType.ERROR);

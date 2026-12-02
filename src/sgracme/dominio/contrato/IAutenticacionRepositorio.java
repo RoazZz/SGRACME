@@ -1,16 +1,17 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
-import java.util.Optional;
 import sgracme.dominio.pojo.SesionUsuario;
 
 /**
- * Define la operación de acceso a datos que valida las credenciales de un usuario.
+ * Define las operaciones de acceso a datos que validan las credenciales de un
+ * usuario y recuperan los datos de su sesión.
  *
  * @author Ignacio Calixto León
  */
 public interface IAutenticacionRepositorio {
 
-    Optional<SesionUsuario> autenticar(String nombreUsuario, String contraseniaCifrada)
-            throws SQLException;
+    int verificarCredenciales(String nombreUsuario, String contraseniaCifrada)
+            throws RuntimeException;
+
+    SesionUsuario obtenerSesionUsuario(int idUsuario) throws RuntimeException;
 }

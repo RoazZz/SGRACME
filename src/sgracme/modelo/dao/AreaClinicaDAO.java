@@ -32,8 +32,6 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
             + "FROM area_clinica "
             + "WHERE LOCATE(?, nombre) > 0 "
             + "ORDER BY nombre, id_area_clinica";
-
-    private static final String ORDENAR_AREAS_CLINICAS = " ORDER BY nombre, id_area_clinica";
     
     private static final String CONSULTAR_AREA_CLINICA
             = "SELECT id_area_clinica, nombre, descripcion, limite_estudiantes, estado "

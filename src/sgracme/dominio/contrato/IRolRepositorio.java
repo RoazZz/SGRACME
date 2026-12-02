@@ -11,5 +11,5 @@ import sgracme.dominio.pojo.Rol;
  */
 public interface IRolRepositorio {
 
-    Optional<Rol> obtenerRolPorNombre(String nombreRol) throws SQLException;
+    Optional<Rol> obtenerRolPorNombre(String nombreRol) throws RuntimeException;
 }

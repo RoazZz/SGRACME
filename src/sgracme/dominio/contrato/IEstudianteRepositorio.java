@@ -14,17 +14,17 @@ import sgracme.dominio.pojo.Usuario;
  */
 public interface IEstudianteRepositorio {
 
-    Optional<Estudiante> obtenerEstudiantePorId(int idEstudiante) throws SQLException;
+    Optional<Estudiante> obtenerEstudiantePorId(int idEstudiante) throws RuntimeException;
 
-    List<Estudiante> buscarEstudiantesPorMatricula(String matricula) throws SQLException;
+    List<Estudiante> buscarEstudiantesPorMatricula(String matricula) throws RuntimeException;
 
-    List<Estudiante> obtenerEstudiantesDuplicados(Estudiante estudiante) throws SQLException;
+    List<Estudiante> obtenerEstudiantesDuplicados(Estudiante estudiante) throws RuntimeException;
 
-    List<Estudiante> obtenerEstudiantesDisponiblesParaAreaClinica() throws SQLException;
+    List<Estudiante> obtenerEstudiantesDisponiblesParaAreaClinica() throws RuntimeException;
 
-    int registrarEstudiante(Estudiante estudiante, Usuario usuario) throws SQLException;
+    int registrarEstudiante(Estudiante estudiante, Usuario usuario) throws RuntimeException;
 
-    boolean editarEstudiante(Estudiante estudiante) throws SQLException;
+    boolean editarEstudiante(Estudiante estudiante) throws RuntimeException;
 
-    boolean inactivarEstudiante(int idEstudiante) throws SQLException;
+    boolean inactivarEstudiante(int idEstudiante) throws RuntimeException;
 }

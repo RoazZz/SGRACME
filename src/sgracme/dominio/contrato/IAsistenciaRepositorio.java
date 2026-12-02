@@ -12,8 +12,7 @@ import sgracme.dominio.pojo.Asistencia;
  */
 public interface IAsistenciaRepositorio {
 
-    List<Asistencia> obtenerAsistenciasPorEstudianteYFecha(int idEstudiante, LocalDate fecha)
-            throws SQLException;
+    List<Asistencia> obtenerAsistenciasPorEstudianteYFecha(int idEstudiante, LocalDate fecha) throws RuntimeException;
 
-    int registrarAsistencia(Asistencia asistencia) throws SQLException;
+    int registrarAsistencia(Asistencia asistencia) throws RuntimeException;
 }

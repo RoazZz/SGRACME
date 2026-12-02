@@ -2,8 +2,6 @@ package sgracme.gui.controlador;
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.SQLException;
-import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -74,10 +72,9 @@ public class FXMLInicioSesionControlador implements Initializable {
         String contrasenia = pfContrasenia.getText();
 
         try {
-            Optional<SesionUsuario> sesion =
-                    autenticacionDM.iniciarSesion(nombreUsuario, contrasenia);
-            if (sesion.isPresent()) {
-                darLaBienvenida(sesion.get());
+            SesionUsuario sesion = autenticacionDM.iniciarSesion(nombreUsuario, contrasenia);
+            if (sesion != null) {
+                darLaBienvenida(sesion);
                 return;
             }
             mostrarCredencialesInvalidas();
@@ -87,7 +84,7 @@ public class FXMLInicioSesionControlador implements Initializable {
                     Alert.AlertType.WARNING);
         } catch (IllegalStateException excepcion) {
             bloquearInicioDeSesion(excepcion.getMessage());
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "Falló la consulta de autenticación.", excepcion);
             Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
                     Alert.AlertType.ERROR);

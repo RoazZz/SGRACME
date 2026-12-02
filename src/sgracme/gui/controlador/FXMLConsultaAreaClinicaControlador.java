@@ -2,7 +2,6 @@ package sgracme.gui.controlador;
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
@@ -84,7 +83,7 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
         try {
             mostrarAreasClinicas(
                     areaClinicaDAO.buscarAreasClinicasPorNombre(tfNombre.getText().trim()));
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la búsqueda de áreas clínicas.", excepcion);
         }
     }
@@ -133,7 +132,7 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
     private void cargarAreasClinicas() {
         try {
             mostrarAreasClinicas(areaClinicaDAO.obtenerAreasClinicas());
-        } catch (SQLException excepcion) {
+        } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la consulta de áreas clínicas.", excepcion);
         }
     }
@@ -146,7 +145,7 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
         }
     }
 
-    private void avisarErrorDeBaseDeDatos(String detalle, SQLException excepcion) {
+    private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
         Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
                 Alert.AlertType.ERROR);

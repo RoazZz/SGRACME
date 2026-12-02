@@ -23,6 +23,7 @@ import sgracme.modelo.ConexionBD;
 /**
  * Implementa las operaciones de acceso a las tablas guardia y horario_guardia.
  *
+ * @author Angel de Jesús Rodríguez Espinosa
  * @author Ignacio Calixto León
  */
 public class GuardiaDAO implements IGuardiaRepositorio {

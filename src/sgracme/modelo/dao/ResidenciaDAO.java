@@ -19,6 +19,7 @@ import sgracme.modelo.ConexionBD;
  * Implementa el acceso a la tabla residencia y la asignación en grupo de
  * estudiantes a un área clínica.
  *
+ * @author Angel de Jesús Rodríguez Espinosa
  * @author Ignacio Calixto León
  */
 public class ResidenciaDAO implements IResidenciaRepositorio {

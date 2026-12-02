@@ -16,6 +16,7 @@ import sgracme.modelo.ConexionBD;
 /**
  * Implementa las operaciones de acceso a la tabla area_clinica.
  *
+ * @author Angel de Jesús Rodríguez Espinosa
  * @author Ignacio Calixto León
  */
 public class AreaClinicaDAO implements IAreaClinicaRepositorio {

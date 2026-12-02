@@ -19,6 +19,7 @@ import sgracme.modelo.ConexionBD;
 /**
  * Implementa las operaciones de acceso a la tabla estudiante.
  *
+ * @author Angel de Jesús Rodríguez Espinosa
  * @author Ignacio Calixto León
  */
 public class EstudianteDAO implements IEstudianteRepositorio {

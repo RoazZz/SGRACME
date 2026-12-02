@@ -1,6 +1,5 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import sgracme.dominio.pojo.Estudiante;
@@ -27,4 +26,8 @@ public interface IEstudianteRepositorio {
     boolean editarEstudiante(Estudiante estudiante) throws RuntimeException;
 
     boolean inactivarEstudiante(int idEstudiante) throws RuntimeException;
+    
+    void asignarTutor(int idPersonal, List<Integer> idsEstudiantes) throws RuntimeException;
+    
+    List<Estudiante> obtenerEstudiantesDisponiblesParaCurso(int idCurso) throws RuntimeException;
 }

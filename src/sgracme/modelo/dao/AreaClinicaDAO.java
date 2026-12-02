@@ -192,4 +192,27 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
             return sentenciaInactivarAreaClinica.executeUpdate();
         }
     }
+
+    @Override
+    public int registrarAreaClinica(AreaClinica areaClinica) throws SQLException {
+        String nombre = areaClinica.getNombre();
+        String descripcion = areaClinica.getDescripcion();
+
+        if (nombre == null || nombre.trim().isEmpty()
+                || descripcion == null || descripcion.trim().isEmpty()) {
+            throw new IllegalArgumentException("Completa el nombre y la descripción del área.");
+        }
+
+        String insertarArea = "INSERT INTO area_clinica "
+                + "(nombre, descripcion, limite_estudiantes, estado) VALUES (?, ?, ?, ?)";
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(insertarArea)) {
+            sentencia.setString(1, nombre.trim());
+            sentencia.setString(2, descripcion.trim());
+            sentencia.setInt(3, areaClinica.getLimiteEstudiantes());
+            sentencia.setString(4, Estado.ACTIVO.getValorBaseDatos());
+            return sentencia.executeUpdate();
+        }
+    }
 }

@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Time;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -431,5 +432,78 @@ public class GuardiaDAO implements IGuardiaRepositorio {
         }
 
         return horarios;
+    }
+
+    @Override
+    public int registrarGuardia(GuardiaDTO guardiaDTO) throws SQLException {
+        Guardia guardia = guardiaDTO.getGuardia();
+        List<HorarioGuardia> horarios = guardiaDTO.getHorarios();
+
+        if (guardia == null || guardia.getTipo() == null || guardia.getTipo().trim().isEmpty()
+                || guardia.getFechaInicio() == null || guardia.getFechaFin() == null
+                || horarios == null || horarios.isEmpty()) {
+            throw new IllegalArgumentException("Completa los datos y horarios de la guardia.");
+        }
+        if (guardia.getFechaFin().isBefore(guardia.getFechaInicio())) {
+            throw new IllegalArgumentException("La fecha de fin es anterior a la de inicio.");
+        }
+
+        String insertarGuardia = "INSERT INTO guardia (tipo, estado, fecha_inicio, fecha_fin) "
+                + "VALUES (?, ?, ?, ?)";
+        String insertarHorario = "INSERT INTO horario_guardia "
+                + "(dia_semana, hora_inicio, hora_fin, id_guardia) VALUES (?, ?, ?, ?)";
+
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            conexion.setAutoCommit(false);
+
+            try {
+                try (PreparedStatement sentenciaGuardia = conexion.prepareStatement(
+                            insertarGuardia, Statement.RETURN_GENERATED_KEYS);
+                        PreparedStatement sentenciaHorario =
+                                conexion.prepareStatement(insertarHorario)) {
+                    sentenciaGuardia.setString(1, guardia.getTipo().trim());
+                    sentenciaGuardia.setString(2, Estado.ACTIVO.getValorBaseDatos());
+                    sentenciaGuardia.setObject(3, guardia.getFechaInicio());
+                    sentenciaGuardia.setObject(4, guardia.getFechaFin());
+
+                    if (sentenciaGuardia.executeUpdate() != 1) {
+                        throw new SQLException("No se pudo registrar la guardia.");
+                    }
+
+                    int idGuardia;
+                    try (ResultSet claves = sentenciaGuardia.getGeneratedKeys()) {
+                        if (!claves.next()) {
+                            throw new SQLException("No se obtuvo el identificador de la guardia.");
+                        }
+                        idGuardia = claves.getInt(1);
+                    }
+
+                    for (HorarioGuardia horario : horarios) {
+                        if (horario == null || horario.getDiaSemana() == null
+                                || horario.getHoraInicio() == null || horario.getHoraFin() == null) {
+                            throw new IllegalArgumentException("Completa los datos de cada horario.");
+                        }
+
+                        sentenciaHorario.setString(1, horario.getDiaSemana().getValorBaseDatos());
+                        sentenciaHorario.setTime(2, Time.valueOf(horario.getHoraInicio()));
+                        sentenciaHorario.setTime(3, Time.valueOf(horario.getHoraFin()));
+                        sentenciaHorario.setInt(4, idGuardia);
+
+                        if (sentenciaHorario.executeUpdate() != 1) {
+                            throw new SQLException("No se pudo registrar un horario de la guardia.");
+                        }
+                    }
+                }
+                conexion.commit();
+                return 1;
+            } catch (SQLException | RuntimeException excepcion) {
+                try {
+                    conexion.rollback();
+                } catch (SQLException excepcionReversion) {
+                    excepcion.addSuppressed(excepcionReversion);
+                }
+                throw excepcion;
+            }
+        }
     }
 }

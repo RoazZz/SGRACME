@@ -10,6 +10,8 @@ import sgracme.dominio.pojo.SesionUsuario;
  */
 public interface IAutenticacionRepositorio {
 
+    int CREDENCIALES_INCORRECTAS = -1;
+
     int verificarCredenciales(String nombreUsuario, String contraseniaCifrada)
             throws RuntimeException;
 

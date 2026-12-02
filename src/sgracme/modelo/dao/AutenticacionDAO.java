@@ -16,8 +16,6 @@ import sgracme.modelo.ConexionBD;
  */
 public class AutenticacionDAO implements IAutenticacionRepositorio {
 
-    public static final int CREDENCIALES_INCORRECTAS = -1;
-
     private static final String ESTADO_ACTIVO = "activo";
 
     private static final String MENSAJE_ERROR_CONSULTA =

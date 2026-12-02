@@ -35,14 +35,13 @@ public class AutenticacionDM {
 
         int idUsuario = autenticacionDAO.verificarCredenciales(nombreUsuario,
                 Utilidades.generarCifradoSHA256(contrasenia));
-        if (idUsuario == AutenticacionDAO.CREDENCIALES_INCORRECTAS) {
+        if (idUsuario == IAutenticacionRepositorio.CREDENCIALES_INCORRECTAS) {
             registrarIntentoFallido();
             return null;
         }
 
         SesionUsuario sesion = autenticacionDAO.obtenerSesionUsuario(idUsuario);
-        // El CU-26 responde igual ante credenciales erróneas y cuentas inactivas,
-        // para no revelar que la cuenta existe.
+        
         if (!esCuentaUtilizable(sesion)) {
             registrarIntentoFallido();
             return null;

@@ -23,7 +23,6 @@ import sgracme.modelo.ConexionBD;
  * @author Ignacio Calixto León
  */
 public class ResidenciaDAO implements IResidenciaRepositorio {
-    int CREDENCIALES_INCORRECTAS = -1;
 
     private static final Logger REGISTRADOR = Logger.getLogger(ResidenciaDAO.class.getName());
 

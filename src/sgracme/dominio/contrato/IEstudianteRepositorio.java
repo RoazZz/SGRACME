@@ -36,4 +36,7 @@ public interface IEstudianteRepositorio {
 
     List<EstudianteDTO> consultarEstudiantesPorAreaClinica(int idAreaClinica)
         throws RuntimeException;
+    void asignarTutor(int idPersonal, List<Integer> idsEstudiantes) throws RuntimeException;
+    
+    List<Estudiante> obtenerEstudiantesDisponiblesParaCurso(int idCurso) throws RuntimeException;
 }

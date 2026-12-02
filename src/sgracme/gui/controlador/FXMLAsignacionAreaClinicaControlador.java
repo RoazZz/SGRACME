@@ -1,8 +1,10 @@
 package sgracme.gui.controlador;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.net.URL;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -17,6 +19,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
@@ -27,8 +30,10 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
 import sgracme.dominio.contrato.IResidenciaRepositorio;
+import sgracme.dominio.enumeracion.DiaSemana;
 import sgracme.dominio.pojo.AreaClinica;
 import sgracme.dominio.pojo.Estudiante;
+import sgracme.dominio.pojo.HorarioResidencia;
 import sgracme.dominio.pojo.Residencia;
 import sgracme.modelo.dao.EstudianteDAO;
 import sgracme.modelo.dao.ResidenciaDAO;
@@ -36,7 +41,7 @@ import sgracme.utilidad.Utilidades;
 
 /**
  * Controla la pantalla que asigna varios estudiantes a un área clínica y da de
- * alta su residencia en una sola operación.
+ * alta su residencia y su horario de cumplimiento en una sola operación.
  *
  * @author Ignacio Calixto León
  */
@@ -60,14 +65,13 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
             "Actualmente no hay estudiantes sin área asignada disponibles.";
     private static final String MENSAJE_SIN_SELECCION =
             "Selecciona al menos un estudiante de la tabla.";
-    private static final String MENSAJE_FECHAS_REQUERIDAS =
-            "Faltan campos por llenar. Indica la fecha de inicio y la fecha de fin.";
-    private static final String MENSAJE_FECHAS_INVALIDAS =
-            "La fecha de fin debe ser posterior a la fecha de inicio. Por favor, corrobora la "
-            + "información.";
-    private static final String MENSAJE_CALIFICACION_INVALIDA =
-            "La calificación debe ser un número entre 0 y 10. Déjala vacía si la residencia "
-            + "aún no concluye.";
+    private static final String MENSAJE_CAMPOS_VACIOS =
+            "Todos los campos son obligatorios y debe seleccionar al menos un día.";
+    private static final String MENSAJE_HORA_INVALIDA =
+            "La hora debe escribirse con el formato HH:mm, por ejemplo 07:00.";
+    private static final String MENSAJE_PERIODO_U_HORARIO_INVALIDO =
+            "La fecha de fin debe ser posterior a la fecha de inicio y la hora de salida "
+            + "posterior a la hora de entrada.";
     private static final String MENSAJE_CUPO_INSUFICIENTE =
             "La cantidad de estudiantes seleccionados excede el cupo disponible del área. "
             + "Por favor, reduzca su selección.";
@@ -78,6 +82,9 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     private static final String FORMATO_AREA_CLINICA = "Área clínica: %s";
     private static final String FORMATO_CUPO_DISPONIBLE = "Cupo disponible: %d";
 
+    private static final DateTimeFormatter FORMATO_HORA =
+            DateTimeFormatter.ofPattern("HH:mm");
+
     @FXML
     private Label lblAreaClinica;
     @FXML
@@ -87,7 +94,23 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     @FXML
     private DatePicker dpFechaFin;
     @FXML
-    private TextField tfCalificacion;
+    private TextField tfHoraEntrada;
+    @FXML
+    private TextField tfHoraSalida;
+    @FXML
+    private CheckBox chkLunes;
+    @FXML
+    private CheckBox chkMartes;
+    @FXML
+    private CheckBox chkMiercoles;
+    @FXML
+    private CheckBox chkJueves;
+    @FXML
+    private CheckBox chkViernes;
+    @FXML
+    private CheckBox chkSabado;
+    @FXML
+    private CheckBox chkDomingo;
     @FXML
     private TableView<Estudiante> tvEstudiantes;
     @FXML
@@ -100,9 +123,6 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     private TableColumn<Estudiante, String> colCorreo;
     @FXML
     private Button btnAsignar;
-
-    private static final BigDecimal CALIFICACION_MINIMA = BigDecimal.ZERO;
-    private static final BigDecimal CALIFICACION_MAXIMA = BigDecimal.TEN;
 
     private final IEstudianteRepositorio estudianteDAO = new EstudianteDAO();
     private final IResidenciaRepositorio residenciaDAO = new ResidenciaDAO();
@@ -134,14 +154,38 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
                     Alert.AlertType.WARNING);
             return;
         }
-        if (dpFechaInicio.getValue() == null || dpFechaFin.getValue() == null) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_FECHAS_REQUERIDAS,
+
+        CheckBox[] casillas = {chkLunes, chkMartes, chkMiercoles, chkJueves, chkViernes,
+            chkSabado, chkDomingo};
+        DiaSemana[] dias = {DiaSemana.LUNES, DiaSemana.MARTES, DiaSemana.MIERCOLES,
+            DiaSemana.JUEVES, DiaSemana.VIERNES, DiaSemana.SABADO, DiaSemana.DOMINGO};
+
+        boolean hayDiaSeleccionado = false;
+        for (CheckBox casilla : casillas) {
+            hayDiaSeleccionado = hayDiaSeleccionado || casilla.isSelected();
+        }
+
+        String horaEntradaCapturada = tfHoraEntrada.getText().trim();
+        String horaSalidaCapturada = tfHoraSalida.getText().trim();
+        if (dpFechaInicio.getValue() == null || dpFechaFin.getValue() == null
+                || horaEntradaCapturada.isEmpty() || horaSalidaCapturada.isEmpty()
+                || !hayDiaSeleccionado) {
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_CAMPOS_VACIOS,
                     Alert.AlertType.WARNING);
             return;
         }
-        if (!dpFechaFin.getValue().isAfter(dpFechaInicio.getValue())) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_FECHAS_INVALIDAS,
+
+        LocalTime horaEntrada = leerHora(horaEntradaCapturada);
+        LocalTime horaSalida = leerHora(horaSalidaCapturada);
+        if (horaEntrada == null || horaSalida == null) {
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_HORA_INVALIDA,
                     Alert.AlertType.WARNING);
+            return;
+        }
+        if (!dpFechaFin.getValue().isAfter(dpFechaInicio.getValue())
+                || !horaSalida.isAfter(horaEntrada)) {
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
+                    MENSAJE_PERIODO_U_HORARIO_INVALIDO, Alert.AlertType.WARNING);
             return;
         }
         if (seleccionados.size() > cupoDisponible) {
@@ -150,43 +194,20 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
             return;
         }
 
-        Residencia residencia = armarResidencia();
-        if (residencia == null) {
-            return;
-        }
-        registrarResidencias(seleccionados, residencia);
-    }
-
-    private Residencia armarResidencia() {
-        BigDecimal calificacion;
-        try {
-            calificacion = leerCalificacion();
-        } catch (NumberFormatException excepcion) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_CALIFICACION_INVALIDA,
-                    Alert.AlertType.WARNING);
-            return null;
-        }
-
         Residencia residencia = new Residencia();
         residencia.setIdAreaClinica(areaClinica.getIdAreaClinica());
         residencia.setFechaInicio(dpFechaInicio.getValue());
         residencia.setFechaFin(dpFechaFin.getValue());
-        residencia.setCalificacion(calificacion);
-        return residencia;
-    }
 
-    private BigDecimal leerCalificacion() {
-        String capturada = tfCalificacion.getText().trim();
-        if (capturada.isEmpty()) {
-            return null;
+        List<HorarioResidencia> horarios = new ArrayList<>();
+        for (int indice = 0; indice < casillas.length; indice++) {
+            if (casillas[indice].isSelected()) {
+                horarios.add(new HorarioResidencia(0, dias[indice], horaEntrada,
+                        horaSalida, 0));
+            }
         }
 
-        BigDecimal calificacion = new BigDecimal(capturada);
-        if (calificacion.compareTo(CALIFICACION_MINIMA) < 0
-                || calificacion.compareTo(CALIFICACION_MAXIMA) > 0) {
-            throw new NumberFormatException("La calificación está fuera del rango permitido.");
-        }
-        return calificacion;
+        registrarResidencias(seleccionados, residencia, horarios);
     }
 
     @FXML
@@ -196,14 +217,23 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
         }
     }
 
-    private void registrarResidencias(List<Estudiante> seleccionados, Residencia residencia) {
+    private LocalTime leerHora(String horaCapturada) {
+        try {
+            return LocalTime.parse(horaCapturada, FORMATO_HORA);
+        } catch (DateTimeParseException excepcion) {
+            return null;
+        }
+    }
+
+    private void registrarResidencias(List<Estudiante> seleccionados, Residencia residencia,
+            List<HorarioResidencia> horarios) {
         List<Integer> idsEstudiantes = new ArrayList<>();
         for (Estudiante estudiante : seleccionados) {
             idsEstudiantes.add(estudiante.getIdEstudiante());
         }
 
         try {
-            residenciaDAO.registrarResidencias(idsEstudiantes, residencia);
+            residenciaDAO.registrarResidencias(idsEstudiantes, residencia, horarios);
             Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_EXITO,
                     Alert.AlertType.INFORMATION);
             regresar();

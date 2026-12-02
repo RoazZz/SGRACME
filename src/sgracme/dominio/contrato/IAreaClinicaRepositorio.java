@@ -22,4 +22,6 @@ public interface IAreaClinicaRepositorio {
     int actualizarAreaClinica(AreaClinica areaClinica) throws SQLException;
 
     int inactivarAreaClinica(int idAreaClinica) throws SQLException;
+    
+    int registrarAreaClinica(AreaClinica areaClinica) throws SQLException;
 }

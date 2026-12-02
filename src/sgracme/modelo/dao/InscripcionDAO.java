@@ -5,14 +5,15 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import sgracme.dominio.contrato.IInscripcionRepositorio;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Inscripcion;
 import sgracme.modelo.ConexionBD;
 
@@ -34,7 +35,7 @@ public class InscripcionDAO implements IInscripcionRepositorio {
 
     private static final String BLOQUEAR_CURSO_ACTIVO =
             "SELECT limite_estudiantes FROM curso WHERE id_curso = ? "
-            + "AND estado = 'activo' FOR UPDATE";
+            + "AND estado = ? AND fecha_fin >= ? FOR UPDATE";
 
     private static final String CONSULTAR_INSCRITOS =
             "SELECT id_estudiante, estado = ? AS ocupa_cupo "
@@ -42,8 +43,11 @@ public class InscripcionDAO implements IInscripcionRepositorio {
 
     private static final String REGISTRAR_INSCRIPCION =
             "INSERT INTO inscripcion (fecha_inscripcion, estado, id_estudiante, id_curso) "
-            + "VALUES (?, ?, ?, ?)";
+            + "SELECT ?, ?, id_estudiante, ? FROM estudiante "
+            + "WHERE id_estudiante = ? AND estado = ?";
 
+    private static final ZoneId ZONA_CURSOS = ZoneId.of("America/Mexico_City");
+    
     @Override
     public Optional<Inscripcion> obtenerInscripcionPorId(int idInscripcion) throws SQLException {
         String consulta = CONSULTAR_INSCRIPCIONES + " WHERE id_inscripcion = ?";
@@ -169,14 +173,18 @@ public class InscripcionDAO implements IInscripcionRepositorio {
     private int obtenerLimiteConBloqueo(Connection conexion, int idCurso) throws SQLException {
         try (PreparedStatement sentencia = conexion.prepareStatement(BLOQUEAR_CURSO_ACTIVO)) {
             sentencia.setInt(1, idCurso);
+            sentencia.setString(2, Estado.ACTIVO.getValorBaseDatos());
+            sentencia.setDate(3, Date.valueOf(LocalDate.now(ZONA_CURSOS)));
+
             try (ResultSet resultado = sentencia.executeQuery()) {
                 if (!resultado.next()) {
-                    throw new IllegalStateException("El curso no existe o está inactivo.");
+                    throw new IllegalStateException("El curso no está disponible para inscripciones.");
                 }
                 return resultado.getInt("limite_estudiantes");
             }
         }
     }
+
 
     private void validarCuposYDuplicados(Connection conexion, int idCurso,
             Set<Integer> seleccion, int limite) throws SQLException {
@@ -207,19 +215,14 @@ public class InscripcionDAO implements IInscripcionRepositorio {
         try (PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_INSCRIPCION)) {
             sentencia.setDate(1, Date.valueOf(fechaInscripcion));
             sentencia.setString(2, CURSANDO);
-            sentencia.setInt(4, idCurso);
-            for (int idEstudiante : seleccion) {
-                sentencia.setInt(3, idEstudiante);
-                sentencia.addBatch();
-            }
+            sentencia.setInt(3, idCurso);
+            sentencia.setString(5, Estado.ACTIVO.getValorBaseDatos());
 
-            int[] resultados = sentencia.executeBatch();
-            if (resultados.length != seleccion.size()) {
-                throw new SQLException("No se registraron todos los estudiantes seleccionados.");
-            }
-            for (int filas : resultados) {
-                if (filas != 1 && filas != Statement.SUCCESS_NO_INFO) {
-                    throw new SQLException("No se pudo guardar una de las inscripciones.");
+            for (int idEstudiante : seleccion) {
+                sentencia.setInt(4, idEstudiante);
+                if (sentencia.executeUpdate() != 1) {
+                    throw new IllegalStateException(
+                            "El estudiante con ID " + idEstudiante + " ya no está disponible.");
                 }
             }
         }

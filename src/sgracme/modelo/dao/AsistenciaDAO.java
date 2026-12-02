@@ -1,13 +1,12 @@
 package sgracme.modelo.dao;
 
 import java.sql.Connection;
-import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Time;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -41,14 +40,14 @@ public class AsistenciaDAO implements IAsistenciaRepositorio {
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(CONSULTAR_ASISTENCIAS)) {
             sentencia.setInt(1, idEstudiante);
-            sentencia.setDate(2, Date.valueOf(fecha));
+            sentencia.setObject(2, fecha);
 
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
                     asistencias.add(new Asistencia(
                             resultado.getInt("id_asistencia"),
-                            resultado.getDate("fecha").toLocalDate(),
-                            resultado.getTime("hora").toLocalTime(),
+                            resultado.getObject("fecha", LocalDate.class),
+                            resultado.getObject("hora", LocalTime.class),
                             resultado.getString("tipo"),
                             resultado.getInt("id_estudiante")
                     ));
@@ -67,8 +66,8 @@ public class AsistenciaDAO implements IAsistenciaRepositorio {
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_ASISTENCIA,
                         Statement.RETURN_GENERATED_KEYS)) {
-            sentencia.setDate(1, Date.valueOf(asistencia.getFecha()));
-            sentencia.setTime(2, Time.valueOf(asistencia.getHora()));
+            sentencia.setObject(1, asistencia.getFecha());
+            sentencia.setObject(2, asistencia.getHora());
             sentencia.setString(3, asistencia.getTipo());
             sentencia.setInt(4, asistencia.getIdEstudiante());
 
@@ -88,4 +87,4 @@ public class AsistenciaDAO implements IAsistenciaRepositorio {
             throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
-}   
+}

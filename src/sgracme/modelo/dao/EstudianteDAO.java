@@ -6,8 +6,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
@@ -15,6 +17,7 @@ import sgracme.dominio.dto.EstudianteDTO;
 import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.AreaClinica;
 import sgracme.dominio.pojo.Estudiante;
+import sgracme.dominio.pojo.Rol;
 import sgracme.dominio.pojo.Usuario;
 import sgracme.modelo.ConexionBD;
 
@@ -113,6 +116,26 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             + "AND ac.estado = 'activo' "
             + "AND ac.id_area_clinica = ?";
     
+    private static final String CONSULTAR_TUTOR_ACTIVO =
+            "SELECT 1 FROM personal p "
+            + "JOIN usuario u ON u.id_usuario = p.id_usuario "
+            + "JOIN rol r ON r.id_rol = u.id_rol "
+            + "WHERE p.id_personal = ? AND p.estado = ? AND r.nombre_rol = ?";
+
+    private static final String ASIGNAR_TUTOR =
+            "UPDATE estudiante SET id_personal = ? "
+            + "WHERE id_estudiante = ? AND estado = ? "
+            + "AND (id_personal IS NULL OR id_personal <> ?)";
+    
+    private static final String CONSULTAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO =
+            "SELECT e.id_estudiante, e.nombre, e.apellido_paterno, e.apellido_materno, "
+            + "e.matricula, e.correo, e.telefono, e.genero, e.estado, e.id_usuario, e.id_personal "
+            + "FROM estudiante e "
+            + "WHERE e.estado = ? AND NOT EXISTS ("
+            + "SELECT 1 FROM inscripcion i "
+            + "WHERE i.id_estudiante = e.id_estudiante AND i.id_curso = ?) "
+            + "ORDER BY e.matricula, e.id_estudiante";
+
     @Override
     public Optional<Estudiante> obtenerEstudiantePorId(int idEstudiante)
             throws RuntimeException {
@@ -483,4 +506,116 @@ public class EstudianteDAO implements IEstudianteRepositorio {
         }
     }
 
+
+    @Override
+    public void asignarTutor(int idPersonal, List<Integer> idsEstudiantes)
+            throws RuntimeException {
+        if (idPersonal <= 0) {
+            throw new IllegalArgumentException("El ID del tutor debe ser válido.");
+        }
+        if (idsEstudiantes == null || idsEstudiantes.isEmpty()) {
+            throw new IllegalArgumentException("Selecciona al menos un estudiante.");
+        }
+
+        Set<Integer> seleccion = new LinkedHashSet<>();
+        for (Integer idEstudiante : idsEstudiantes) {
+            if (idEstudiante == null || idEstudiante <= 0 || !seleccion.add(idEstudiante)) {
+                throw new IllegalArgumentException("Hay IDs de estudiantes inválidos o repetidos.");
+            }
+        }
+
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            conexion.setAutoCommit(false);
+
+            try {
+                validarTutorActivo(conexion, idPersonal);
+
+                try (PreparedStatement sentencia = conexion.prepareStatement(ASIGNAR_TUTOR)) {
+                    sentencia.setInt(1, idPersonal);
+                    sentencia.setString(3, Estado.ACTIVO.getValorBaseDatos());
+                    sentencia.setInt(4, idPersonal);
+
+                    for (int idEstudiante : seleccion) {
+                        sentencia.setInt(2, idEstudiante);
+                        int filasAfectadas = sentencia.executeUpdate();
+                        if (filasAfectadas != 1) {
+                            throw new IllegalStateException(
+                                    "El estudiante con ID " + idEstudiante
+                                    + " ya no está disponible para la asignación.");
+                        }
+                    }
+                }
+
+                conexion.commit();
+            } catch (SQLException | RuntimeException excepcion) {
+                try {
+                    conexion.rollback();
+                } catch (SQLException excepcionReversion) {
+                    excepcion.addSuppressed(excepcionReversion);
+                }
+                throw excepcion;
+            }
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al asignar estudiantes a un tutor", excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
+        }
+    }
+
+    private void validarTutorActivo(Connection conexion, int idPersonal) throws SQLException {
+        try (PreparedStatement sentencia = conexion.prepareStatement(CONSULTAR_TUTOR_ACTIVO)) {
+            sentencia.setInt(1, idPersonal);
+            sentencia.setString(2, Estado.ACTIVO.getValorBaseDatos());
+            sentencia.setString(3, Rol.NOMBRE_TUTOR);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                if (!resultado.next()) {
+                    throw new IllegalStateException("Selecciona un tutor activo.");
+                }
+            }
+        }
+    }
+
+    @Override
+    public List<Estudiante> obtenerEstudiantesDisponiblesParaCurso(int idCurso)
+            throws RuntimeException {
+        if (idCurso <= 0) {
+            throw new IllegalArgumentException("El ID del curso debe ser válido.");
+        }
+
+        List<Estudiante> estudiantes = new ArrayList<>();
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(
+                        CONSULTAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO)) {
+            sentencia.setString(1, Estado.ACTIVO.getValorBaseDatos());
+            sentencia.setInt(2, idCurso);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                while (resultado.next()) {
+                    Integer idPersonal = resultado.getInt("id_personal");
+                    if (resultado.wasNull()) {
+                        idPersonal = null;
+                    }
+
+                    estudiantes.add(new Estudiante(
+                            resultado.getInt("id_estudiante"),
+                            resultado.getString("nombre"),
+                            resultado.getString("apellido_paterno"),
+                            resultado.getString("apellido_materno"),
+                            resultado.getString("matricula"),
+                            resultado.getString("correo"),
+                            resultado.getString("telefono"),
+                            resultado.getString("genero"),
+                            Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
+                            resultado.getInt("id_usuario"),
+                            idPersonal
+                    ));
+                }
+            }
+            return estudiantes;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "Error al consultar estudiantes disponibles para el curso", excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
+        }
+    }
 }

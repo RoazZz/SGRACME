@@ -1,17 +1,21 @@
 package sgracme.modelo.dao;
 
 import java.sql.Connection;
-import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import sgracme.dominio.contrato.IResidenciaRepositorio;
+import sgracme.dominio.enumeracion.DiaSemana;
+import sgracme.dominio.pojo.HorarioResidencia;
 import sgracme.dominio.pojo.Residencia;
 import sgracme.modelo.ConexionBD;
 
@@ -23,7 +27,6 @@ import sgracme.modelo.ConexionBD;
  * @author Ignacio Calixto León
  */
 public class ResidenciaDAO implements IResidenciaRepositorio {
-    int CREDENCIALES_INCORRECTAS = -1;
 
     private static final Logger REGISTRADOR = Logger.getLogger(ResidenciaDAO.class.getName());
 
@@ -42,6 +45,22 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
             "INSERT INTO residencia "
             + "(fecha_inicio, fecha_fin, calificacion, id_estudiante, id_area_clinica) "
             + "VALUES (?, ?, ?, ?, ?)";
+
+    private static final String REGISTRAR_HORARIO_RESIDENCIA =
+            "INSERT INTO horario_residencia "
+            + "(dia_semana, hora_entrada, hora_salida, id_residencia) "
+            + "VALUES (?, ?, ?, ?)";
+
+    private static final String CONSULTAR_HORARIO_RESIDENCIA_VIGENTE =
+            "SELECT horario_residencia.id_horario_residencia, horario_residencia.dia_semana, "
+            + "horario_residencia.hora_entrada, horario_residencia.hora_salida, "
+            + "horario_residencia.id_residencia "
+            + "FROM horario_residencia "
+            + "INNER JOIN residencia "
+            + "ON residencia.id_residencia = horario_residencia.id_residencia "
+            + "WHERE residencia.id_estudiante = ? "
+            + "AND ? BETWEEN residencia.fecha_inicio AND residencia.fecha_fin "
+            + "ORDER BY horario_residencia.dia_semana, horario_residencia.hora_entrada";
 
     private static final String CONSULTAR_ESTUDIANTES_ASIGNADOS =
         "SELECT 1 FROM residencia "
@@ -67,28 +86,9 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
     }
 
     @Override
-    public void registrarResidencias(List<Integer> idsEstudiantes, Residencia residencia)
-            throws RuntimeException {
-        if (residencia == null || residencia.getIdAreaClinica() <= 0
-                || residencia.getFechaInicio() == null || residencia.getFechaFin() == null) {
-            throw new IllegalArgumentException(
-                    "Se requiere un área clínica y las fechas de la residencia.");
-        }
-        if (!residencia.getFechaFin().isAfter(residencia.getFechaInicio())) {
-            throw new IllegalArgumentException(
-                    "La fecha de fin debe ser posterior a la fecha de inicio.");
-        }
-        if (idsEstudiantes == null || idsEstudiantes.isEmpty()) {
-            throw new IllegalArgumentException("Selecciona al menos un estudiante.");
-        }
-
-        Set<Integer> seleccion = new LinkedHashSet<>();
-        for (Integer idEstudiante : idsEstudiantes) {
-            if (idEstudiante == null || idEstudiante <= 0 || !seleccion.add(idEstudiante)) {
-                throw new IllegalArgumentException("Hay IDs inválidos o repetidos.");
-            }
-        }
-
+    public void registrarResidencias(List<Integer> idsEstudiantes, Residencia residencia,
+            List<HorarioResidencia> horarios) throws RuntimeException {
+        Set<Integer> seleccion = new LinkedHashSet<>(idsEstudiantes);
         int idAreaClinica = residencia.getIdAreaClinica();
 
         try (Connection conexion = ConexionBD.obtenerConexion()) {
@@ -137,27 +137,51 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
                     }
                 }
 
-                try (PreparedStatement sentenciaResidencia =
-                        conexion.prepareStatement(REGISTRAR_RESIDENCIA)) {
-                    sentenciaResidencia.setDate(1, Date.valueOf(residencia.getFechaInicio()));
-                    sentenciaResidencia.setDate(2, Date.valueOf(residencia.getFechaFin()));
+                try (PreparedStatement sentenciaResidencia = conexion.prepareStatement(
+                                REGISTRAR_RESIDENCIA, Statement.RETURN_GENERATED_KEYS);
+                        PreparedStatement sentenciaHorario =
+                                conexion.prepareStatement(REGISTRAR_HORARIO_RESIDENCIA)) {
+                    sentenciaResidencia.setObject(1, residencia.getFechaInicio());
+                    sentenciaResidencia.setObject(2, residencia.getFechaFin());
                     sentenciaResidencia.setBigDecimal(3, residencia.getCalificacion());
                     sentenciaResidencia.setInt(5, idAreaClinica);
+
                     for (int idEstudiante : seleccion) {
                         sentenciaResidencia.setInt(4, idEstudiante);
-                        sentenciaResidencia.addBatch();
-                    }
-
-                    int[] filasPorResidencia = sentenciaResidencia.executeBatch();
-                    if (filasPorResidencia.length != seleccion.size()) {
-                        throw new SQLException(
-                                "No se registraron todos los estudiantes seleccionados.");
-                    }
-                    for (int filasAfectadas : filasPorResidencia) {
-                        if (filasAfectadas != 1
-                                && filasAfectadas != Statement.SUCCESS_NO_INFO) {
+                        if (sentenciaResidencia.executeUpdate() != 1) {
                             throw new SQLException(
                                     "No se pudo guardar una de las residencias.");
+                        }
+
+                        int idResidencia;
+                        try (ResultSet idGenerado = sentenciaResidencia.getGeneratedKeys()) {
+                            if (!idGenerado.next()) {
+                                throw new SQLException(
+                                        "No se pudo recuperar el ID de la residencia.");
+                            }
+                            idResidencia = idGenerado.getInt(1);
+                        }
+
+                        for (HorarioResidencia horario : horarios) {
+                            sentenciaHorario.setString(1,
+                                    horario.getDiaSemana().getValorBaseDatos());
+                            sentenciaHorario.setObject(2, horario.getHoraEntrada());
+                            sentenciaHorario.setObject(3, horario.getHoraSalida());
+                            sentenciaHorario.setInt(4, idResidencia);
+                            sentenciaHorario.addBatch();
+                        }
+
+                        int[] filasPorHorario = sentenciaHorario.executeBatch();
+                        if (filasPorHorario.length != horarios.size()) {
+                            throw new SQLException(
+                                    "No se registraron todos los días del horario.");
+                        }
+                        for (int filasAfectadas : filasPorHorario) {
+                            if (filasAfectadas != 1
+                                    && filasAfectadas != Statement.SUCCESS_NO_INFO) {
+                                throw new SQLException(
+                                        "No se pudo guardar uno de los días del horario.");
+                            }
                         }
                     }
                 }
@@ -175,6 +199,37 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
         } catch (SQLException excepcionSQL) {
             REGISTRADOR.log(Level.SEVERE, "Error al registrar las residencias del área clínica",
                     excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
+        }
+    }
+
+    @Override
+    public List<HorarioResidencia> obtenerHorariosDeResidenciaVigente(int idEstudiante,
+            LocalDate fecha) throws RuntimeException {
+        List<HorarioResidencia> horarios = new ArrayList<>();
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(CONSULTAR_HORARIO_RESIDENCIA_VIGENTE)) {
+            sentencia.setInt(1, idEstudiante);
+            sentencia.setObject(2, fecha);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                while (resultado.next()) {
+                    horarios.add(new HorarioResidencia(
+                            resultado.getInt("id_horario_residencia"),
+                            DiaSemana.obtenerPorValorBaseDatos(
+                                    resultado.getString("dia_semana")),
+                            resultado.getObject("hora_entrada", LocalTime.class),
+                            resultado.getObject("hora_salida", LocalTime.class),
+                            resultado.getInt("id_residencia")
+                    ));
+                }
+            }
+            return horarios;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "Error al consultar el horario de residencia del estudiante", excepcionSQL);
             throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }

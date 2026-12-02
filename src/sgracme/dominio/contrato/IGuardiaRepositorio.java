@@ -26,4 +26,6 @@ public interface IGuardiaRepositorio {
     boolean hasEstudiantesAsignados(int idGuardia) throws SQLException;
 
     int inactivarGuardia(int idGuardia) throws SQLException;
+    
+    int registrarGuardia(GuardiaDTO guardiaDTO) throws SQLException;
 }

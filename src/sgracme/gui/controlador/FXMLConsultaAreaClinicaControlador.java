@@ -22,6 +22,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IAreaClinicaRepositorio;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.AreaClinica;
 import sgracme.modelo.dao.AreaClinicaDAO;
 import sgracme.utilidad.Utilidades;
@@ -64,7 +65,7 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
     @FXML
     private TableColumn<AreaClinica, String> colDescripcion;
     @FXML
-    private TableColumn<AreaClinica, AreaClinica.Estado> colEstado;
+    private TableColumn<AreaClinica, Estado> colEstado;
     @FXML
     private Button btnRegresar;
 

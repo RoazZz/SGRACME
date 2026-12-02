@@ -32,6 +32,7 @@ import sgracme.dominio.contrato.IEstudianteRepositorio;
 import sgracme.dominio.contrato.IGuardiaRepositorio;
 import sgracme.dominio.contrato.IHorarioCursoRepositorio;
 import sgracme.dominio.contrato.IInscripcionRepositorio;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.BloqueHorario;
 import sgracme.dominio.pojo.Curso;
 import sgracme.dominio.pojo.Estudiante;
@@ -199,7 +200,7 @@ public class FXMLHorarioGeneralControlador implements Initializable {
                 continue;
             }
             Optional<Curso> curso = cursoDAO.obtenerCursoPorId(inscripcion.getIdCurso());
-            if (!curso.isPresent() || curso.get().getEstado() != Curso.Estado.ACTIVO) {
+            if (!curso.isPresent() || curso.get().getEstado() != Estado.ACTIVO) {
                 continue;
             }
             bloques.addAll(armarBloquesDelCurso(curso.get()));

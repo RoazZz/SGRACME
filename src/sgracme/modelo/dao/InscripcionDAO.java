@@ -75,15 +75,29 @@ public class InscripcionDAO implements IInscripcionRepositorio {
 
     @Override
     public int contarInscripcionesCursandoPorCurso(int idCurso) throws SQLException {
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(
-                        CONTAR_INSCRIPCIONES_CURSANDO)) {
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            return contarInscripcionesCursandoPorCurso(conexion, idCurso);
+        }
+    }
+
+    int contarInscripcionesCursandoPorCurso(Connection conexion, int idCurso) throws SQLException {
+        try (PreparedStatement sentencia = conexion.prepareStatement(CONTAR_INSCRIPCIONES_CURSANDO)) {
             sentencia.setInt(1, idCurso);
             sentencia.setString(2, CURSANDO);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 resultado.next();
                 return resultado.getInt(1);
             }
+        }
+    }
+
+    void concluirInscripciones(Connection conexion, int idCurso) throws SQLException {
+        String actualizacion = "UPDATE inscripcion SET estado = ? WHERE id_curso = ? AND estado = ?";
+        try (PreparedStatement sentencia = conexion.prepareStatement(actualizacion)) {
+            sentencia.setString(1, "concluido");
+            sentencia.setInt(2, idCurso);
+            sentencia.setString(3, CURSANDO);
+            sentencia.executeUpdate();
         }
     }
 
@@ -211,4 +225,3 @@ public class InscripcionDAO implements IInscripcionRepositorio {
         }
     }
 }
-

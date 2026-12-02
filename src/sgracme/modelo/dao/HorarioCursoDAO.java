@@ -5,10 +5,12 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Time;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 import sgracme.dominio.contrato.IHorarioCursoRepositorio;
 import sgracme.dominio.enumeracion.DiaSemana;
 import sgracme.dominio.pojo.HorarioCurso;
@@ -35,13 +37,19 @@ public class HorarioCursoDAO implements IHorarioCursoRepositorio {
             + "WHERE id_horario_curso = ?";
 
     private static final String ELIMINAR_HORARIO =
-            "DELETE FROM horario_curso WHERE id_horario_curso = ?";
+            "DELETE FROM horario_curso WHERE id_horario_curso = ? AND id_curso = ?";
 
     @Override
     public List<HorarioCurso> obtenerHorariosPorCurso(int idCurso) throws SQLException {
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            return obtenerHorariosPorCurso(conexion, idCurso);
+        }
+    }
+
+    List<HorarioCurso> obtenerHorariosPorCurso(Connection conexion, int idCurso)
+            throws SQLException {
         List<HorarioCurso> horarios = new ArrayList<>();
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(CONSULTAR_HORARIOS)) {
+        try (PreparedStatement sentencia = conexion.prepareStatement(CONSULTAR_HORARIOS)) {
             sentencia.setInt(1, idCurso);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
@@ -52,13 +60,12 @@ public class HorarioCursoDAO implements IHorarioCursoRepositorio {
         return horarios;
     }
 
-    @Override
-    public int registrarHorario(HorarioCurso horario) throws SQLException {
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_HORARIO,
-                        Statement.RETURN_GENERATED_KEYS)) {
+    int registrarHorario(Connection conexion, int idCurso, HorarioCurso horario)
+            throws SQLException {
+        try (PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_HORARIO,
+                Statement.RETURN_GENERATED_KEYS)) {
             asignarDatosHorario(sentencia, horario);
-            sentencia.setInt(4, horario.getIdCurso());
+            sentencia.setInt(4, idCurso);
             if (sentencia.executeUpdate() != 1) {
                 throw new SQLException("No se pudo registrar el horario del curso.");
             }
@@ -72,13 +79,43 @@ public class HorarioCursoDAO implements IHorarioCursoRepositorio {
         }
     }
 
-    @Override
-    public boolean editarHorario(HorarioCurso horario) throws SQLException {
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(EDITAR_HORARIO)) {
+    private boolean editarHorario(Connection conexion, int idHorario, HorarioCurso horario)
+            throws SQLException {
+        try (PreparedStatement sentencia = conexion.prepareStatement(EDITAR_HORARIO)) {
             asignarDatosHorario(sentencia, horario);
-            sentencia.setInt(4, horario.getIdHorarioCurso());
+            sentencia.setInt(4, idHorario);
             return sentencia.executeUpdate() == 1;
+        }
+    }
+
+    void sincronizarHorarios(Connection conexion, int idCurso, List<HorarioCurso> guardados,
+            Map<DiaSemana, HorarioCurso> horariosPorDia) throws SQLException {
+        Map<DiaSemana, HorarioCurso> pendientes = new EnumMap<>(DiaSemana.class);
+        pendientes.putAll(horariosPorDia);
+
+        for (HorarioCurso registrado : guardados) {
+            HorarioCurso horario = pendientes.remove(registrado.getDiaSemana());
+            if (horario == null) {
+                eliminarHorario(conexion, idCurso, registrado.getIdHorarioCurso());
+            } else if (!horario.getHoraInicio().equals(registrado.getHoraInicio())
+                    || !horario.getHoraFin().equals(registrado.getHoraFin())) {
+                editarHorario(conexion, registrado.getIdHorarioCurso(), horario);
+            }
+        }
+
+        for (HorarioCurso horario : pendientes.values()) {
+            registrarHorario(conexion, idCurso, horario);
+        }
+    }
+
+    private void eliminarHorario(Connection conexion, int idCurso, int idHorario)
+            throws SQLException {
+        try (PreparedStatement sentencia = conexion.prepareStatement(ELIMINAR_HORARIO)) {
+            sentencia.setInt(1, idHorario);
+            sentencia.setInt(2, idCurso);
+            if (sentencia.executeUpdate() != 1) {
+                throw new SQLException("No se pudo quitar un día del horario del curso.");
+            }
         }
     }
 
@@ -93,8 +130,8 @@ public class HorarioCursoDAO implements IHorarioCursoRepositorio {
         return new HorarioCurso(
                 resultado.getInt("id_horario_curso"),
                 diaSemana,
-                resultado.getTime("hora_inicio").toLocalTime(),
-                resultado.getTime("hora_fin").toLocalTime(),
+                resultado.getObject("hora_inicio", LocalTime.class),
+                resultado.getObject("hora_fin", LocalTime.class),
                 resultado.getInt("id_curso")
         );
     }
@@ -102,7 +139,7 @@ public class HorarioCursoDAO implements IHorarioCursoRepositorio {
     private void asignarDatosHorario(PreparedStatement sentencia, HorarioCurso horario)
             throws SQLException {
         sentencia.setString(1, horario.getDiaSemana().getValorBaseDatos());
-        sentencia.setTime(2, Time.valueOf(horario.getHoraInicio()));
-        sentencia.setTime(3, Time.valueOf(horario.getHoraFin()));
+        sentencia.setString(2, horario.getHoraInicio().format(DateTimeFormatter.ISO_LOCAL_TIME));
+        sentencia.setString(3, horario.getHoraFin().format(DateTimeFormatter.ISO_LOCAL_TIME));
     }
 }

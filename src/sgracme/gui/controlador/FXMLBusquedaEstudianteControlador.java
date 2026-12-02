@@ -22,6 +22,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Estudiante;
 import sgracme.dominio.pojo.Rol;
 import sgracme.modelo.dao.EstudianteDAO;
@@ -72,7 +73,7 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
     @FXML
     private TableColumn<Estudiante, String> colCorreo;
     @FXML
-    private TableColumn<Estudiante, Estudiante.Estado> colEstado;
+    private TableColumn<Estudiante, Estado> colEstado;
     @FXML
     private Button btnEditar;
     @FXML

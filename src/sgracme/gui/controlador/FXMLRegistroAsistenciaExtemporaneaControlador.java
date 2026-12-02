@@ -30,6 +30,7 @@ import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IAsistenciaRepositorio;
 import sgracme.dominio.contrato.IGuardiaRepositorio;
+import sgracme.dominio.enumeracion.DiaSemana;
 import sgracme.dominio.pojo.Asistencia;
 import sgracme.dominio.pojo.Estudiante;
 import sgracme.dominio.pojo.Guardia;
@@ -272,8 +273,7 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
 
     private boolean esDiaDeGuardia(LocalDate fecha) {
         // DayOfWeek numera de 1 a 7 empezando en lunes, el mismo orden que DiaSemana.
-        HorarioGuardia.DiaSemana dia =
-                HorarioGuardia.DiaSemana.values()[fecha.getDayOfWeek().getValue() - 1];
+        DiaSemana dia = DiaSemana.values()[fecha.getDayOfWeek().getValue() - 1];
         for (HorarioGuardia horario : horariosDeGuardia) {
             if (horario.getDiaSemana() == dia) {
                 return true;

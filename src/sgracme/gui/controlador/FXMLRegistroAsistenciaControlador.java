@@ -26,6 +26,7 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 import sgracme.dominio.contrato.IAsistenciaRepositorio;
 import sgracme.dominio.contrato.IGuardiaRepositorio;
+import sgracme.dominio.enumeracion.DiaSemana;
 import sgracme.dominio.pojo.Asistencia;
 import sgracme.dominio.pojo.HorarioGuardia;
 import sgracme.dominio.pojo.SesionUsuario;
@@ -182,7 +183,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
                 return;
             }
 
-            HorarioGuardia.DiaSemana diaDeHoy = obtenerDiaDeHoy();
+            DiaSemana diaDeHoy = obtenerDiaDeHoy();
             for (HorarioGuardia horario : horarios) {
                 if (horario.getDiaSemana() == diaDeHoy) {
                     horariosDeHoy.add(horario);
@@ -224,12 +225,12 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
         return false;
     }
 
-    private HorarioGuardia.DiaSemana obtenerDiaDeHoy() {
+    private DiaSemana obtenerDiaDeHoy() {
         // DayOfWeek numera de 1 a 7 empezando en lunes, el mismo orden que DiaSemana.
         int numeroDelDia = LocalDate.now().getDayOfWeek().getValue();
-        return HorarioGuardia.DiaSemana.values()[numeroDelDia - 1];
+        return DiaSemana.values()[numeroDelDia - 1];
     }
-
+    
     private void actualizarBotonDeRegistro() {
         try {
             List<Asistencia> asistenciasDeHoy =

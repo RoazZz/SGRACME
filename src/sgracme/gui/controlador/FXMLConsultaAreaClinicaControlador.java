@@ -54,6 +54,8 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
             "Actualmente no hay áreas clínicas registradas en el sistema.";
     private static final String MENSAJE_SIN_SELECCION =
             "Selecciona un área clínica de la tabla.";
+    private static final String MENSAJE_AREA_INACTIVA =
+            "El área clínica seleccionada está inactiva. Selecciona un área activa.";
 
     @FXML
     private TextField tfNombre;
@@ -93,6 +95,11 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
         AreaClinica seleccionada = tvAreasClinicas.getSelectionModel().getSelectedItem();
         if (seleccionada == null) {
             Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS, MENSAJE_SIN_SELECCION,
+                    Alert.AlertType.WARNING);
+            return;
+        }
+        if (seleccionada.getEstado() != Estado.ACTIVO) {
+            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS, MENSAJE_AREA_INACTIVA,
                     Alert.AlertType.WARNING);
             return;
         }

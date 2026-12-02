@@ -4,8 +4,8 @@ import java.sql.SQLException;
 import sgracme.dominio.dto.PersonalDTO;
 
 /**
- * Define las operaciones para la gestion del Personal
- * @author Angel
+ * Define operaciones de acceso a Personal para los casos de uso del equipo.
+ * @author Angel de Jesús Rodríguez Espinosa
  */
 public interface IPersonalRepositorio {
     

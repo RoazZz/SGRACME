@@ -16,8 +16,9 @@ import sgracme.dominio.pojo.Usuario;
 import sgracme.modelo.ConexionBD;
 
 /**
- *
- * @author Angel
+ * Implementa las operaciones de gestión del Personal
+ * 
+ * @author Angel de Jesús Rodríguez Espinosa
  */
 public class PersonalDAO implements IPersonalRepositorio{
     

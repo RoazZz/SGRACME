@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Time;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -158,8 +159,8 @@ public class GuardiaDAO implements IGuardiaRepositorio {
                             resultado.getInt("id_horario_guardia"),
                             DiaSemana.obtenerPorValorBaseDatos(
                                     resultado.getString("dia_semana")),
-                            resultado.getTime("hora_inicio").toLocalTime(),
-                            resultado.getTime("hora_fin").toLocalTime(),
+                            resultado.getObject("hora_inicio", LocalTime.class),
+                            resultado.getObject("hora_fin", LocalTime.class),
                             resultado.getInt("id_guardia")
                     ));
                 }

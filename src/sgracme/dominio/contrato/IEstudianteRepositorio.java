@@ -27,4 +27,6 @@ public interface IEstudianteRepositorio {
     boolean editarEstudiante(Estudiante estudiante) throws RuntimeException;
 
     boolean inactivarEstudiante(int idEstudiante) throws RuntimeException;
+    
+    void asignarTutor(int idPersonal, List<Integer> idsEstudiantes) throws RuntimeException;
 }

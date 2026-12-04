@@ -5,6 +5,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import sgracme.dominio.contrato.IPersonalRepositorio;
@@ -19,6 +21,7 @@ import sgracme.modelo.ConexionBD;
  * Implementa las operaciones de gestión del Personal
  * 
  * @author Angel de Jesús Rodríguez Espinosa
+ * @author Alejandro Gonzalez Lara
  */
 public class PersonalDAO implements IPersonalRepositorio{
     
@@ -39,16 +42,34 @@ public class PersonalDAO implements IPersonalRepositorio{
         + "correo, telefono, numero_personal, estado, id_usuario) "
         + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     
-    private static final String CONSULTA_PERSONAL =
+    private static final String CONSULTA_BASE_PERSONAL =
         "SELECT p.id_personal, p.nombre, p.apellido_paterno, "
         + "p.apellido_materno, p.correo, p.telefono, p.numero_personal, "
         + "p.estado, u.id_usuario, u.nombre_usuario, "
         + "u.id_rol, r.nombre_rol "
         + "FROM personal p "
         + "INNER JOIN usuario u ON p.id_usuario = u.id_usuario "
-        + "INNER JOIN rol r ON u.id_rol = r.id_rol "
-        + "WHERE p.id_personal = ?";
-    
+        + "INNER JOIN rol r ON u.id_rol = r.id_rol";
+
+    private static final String CONSULTA_PERSONAL =
+            CONSULTA_BASE_PERSONAL + " WHERE p.id_personal = ?";
+
+    private static final String CONSULTAR_PERSONAL_ACTIVO =
+            CONSULTA_BASE_PERSONAL + " WHERE p.estado = ?";
+
+    private static final String FILTRAR_PERSONAL_POR_CRITERIO =
+            " AND (LOCATE(LOWER(?), LOWER(CONCAT_WS(' ', p.nombre, "
+            + "p.apellido_paterno, p.apellido_materno))) > 0 "
+            + "OR LOCATE(LOWER(?), LOWER(u.nombre_usuario)) > 0 "
+            + "OR LOCATE(LOWER(?), LOWER(p.numero_personal)) > 0 "
+            + "OR LOCATE(LOWER(?), LOWER(p.correo)) > 0)";
+
+    private static final String FILTRAR_PERSONAL_POR_ROL =
+            " AND r.nombre_rol = ?";
+
+    private static final String ORDENAR_PERSONAL =
+            " ORDER BY p.nombre, p.apellido_paterno, p.apellido_materno, p.id_personal";
+
     private static final String ACTUALIZAR_PERSONAL =
         "UPDATE personal SET nombre = ?, apellido_paterno = ?, "
         + "apellido_materno = ?, numero_personal = ?, correo = ?, telefono = ? "
@@ -166,9 +187,7 @@ public class PersonalDAO implements IPersonalRepositorio{
         }     
     }  
 
-        @Override
     public PersonalDTO consultarPersonal(int idPersonal) throws RuntimeException {
-
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentenciaConsultarPersonal =
                         conexion.prepareStatement(CONSULTA_PERSONAL)) {
@@ -176,37 +195,9 @@ public class PersonalDAO implements IPersonalRepositorio{
             sentenciaConsultarPersonal.setInt(1, idPersonal);
 
             try (ResultSet resultado = sentenciaConsultarPersonal.executeQuery()) {
-
                 if (resultado.next()) {
-                    Personal personal = new Personal(
-                            resultado.getInt("id_personal"),
-                            resultado.getString("nombre"),
-                            resultado.getString("apellido_paterno"),
-                            resultado.getString("apellido_materno") != null
-                                    ? resultado.getString("apellido_materno") : "",
-                            resultado.getString("numero_personal"),
-                            resultado.getString("correo"),
-                            resultado.getString("telefono"),
-                            Estado.obtenerPorValorBaseDatos(
-                                    resultado.getString("estado")),
-                            resultado.getInt("id_usuario")
-                    );
-
-                    Usuario usuario = new Usuario(
-                            resultado.getInt("id_usuario"),
-                            resultado.getString("nombre_usuario"),
-                            null,
-                            resultado.getInt("id_rol")
-                    );
-
-                    Rol rol = new Rol(
-                            resultado.getInt("id_rol"),
-                            resultado.getString("nombre_rol")
-                    );
-
-                    return new PersonalDTO(personal, usuario, rol);
+                    return convertirPersonal(resultado);
                 }
-
                 return null;
             }
         } catch (SQLException excepcionSQL) {
@@ -215,6 +206,81 @@ public class PersonalDAO implements IPersonalRepositorio{
             throw new RuntimeException(
                     "Error de conexión con el almacenamiento", excepcionSQL);
         }
+    }
+    
+        @Override
+    public List<PersonalDTO> consultarPersonal() throws RuntimeException {
+        return consultarListaPersonal("");
+    }
+
+    @Override
+    public List<PersonalDTO> buscarPersonal(String criterio) throws RuntimeException {
+        return consultarListaPersonal(FILTRAR_PERSONAL_POR_CRITERIO,
+                criterio, criterio, criterio, criterio);
+    }
+
+    @Override
+    public List<PersonalDTO> filtrarPersonalPorRol(String nombreRol)
+            throws RuntimeException {
+        return consultarListaPersonal(FILTRAR_PERSONAL_POR_ROL, nombreRol);
+    }
+
+    private List<PersonalDTO> consultarListaPersonal(String filtro, String... parametros) {
+        String consulta = CONSULTAR_PERSONAL_ACTIVO + filtro + ORDENAR_PERSONAL;
+        List<PersonalDTO> listaPersonal = new ArrayList<>();
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+
+            sentencia.setString(1, Estado.ACTIVO.getValorBaseDatos());
+
+            for (int indice = 0; indice < parametros.length; indice++) {
+                sentencia.setString(indice + 2, parametros[indice]);
+            }
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                while (resultado.next()) {
+                    listaPersonal.add(convertirPersonal(resultado));
+                }
+            }
+
+            return listaPersonal;
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "Error al consultar la lista de personal", excepcionSQL);
+            throw new RuntimeException(
+                    "Error de conexión con el almacenamiento", excepcionSQL);
+        }
+    }
+
+    private PersonalDTO convertirPersonal(ResultSet resultado) throws SQLException {
+        String apellidoMaterno = resultado.getString("apellido_materno");
+
+        Personal personal = new Personal(
+                resultado.getInt("id_personal"),
+                resultado.getString("nombre"),
+                resultado.getString("apellido_paterno"),
+                apellidoMaterno == null ? "" : apellidoMaterno,
+                resultado.getString("numero_personal"),
+                resultado.getString("correo"),
+                resultado.getString("telefono"),
+                Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
+                resultado.getInt("id_usuario")
+        );
+
+        Usuario usuario = new Usuario(
+                resultado.getInt("id_usuario"),
+                resultado.getString("nombre_usuario"),
+                null,
+                resultado.getInt("id_rol")
+        );
+
+        Rol rol = new Rol(
+                resultado.getInt("id_rol"),
+                resultado.getString("nombre_rol")
+        );
+
+        return new PersonalDTO(personal, usuario, rol);
     }
 
     @Override

@@ -1,9 +1,10 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import sgracme.dominio.enumeracion.DiaSemana;
 import sgracme.dominio.pojo.Curso;
 import sgracme.dominio.pojo.HorarioCurso;
 
@@ -14,18 +15,22 @@ import sgracme.dominio.pojo.HorarioCurso;
  */
 public interface ICursoRepositorio {
 
-    List<Curso> obtenerCursos() throws SQLException;
+    List<Curso> obtenerCursos() throws RuntimeException;
 
-    List<Curso> buscarCursosPorNombre(String nombre) throws SQLException;
+    List<Curso> buscarCursosPorNombre(String nombre) throws RuntimeException;
 
-    Optional<Curso> obtenerCursoPorId(int idCurso) throws SQLException;
+    Optional<Curso> obtenerCursoPorId(int idCurso) throws RuntimeException;
 
-    /** Guarda el curso y sus horarios, y devuelve el identificador del curso. */
-    int registrarCursoConHorarios(Curso curso, List<HorarioCurso> horarios) throws SQLException;
+    int registrarCursoConHorarios(Curso curso, List<HorarioCurso> horarios) throws RuntimeException;
 
-    /** Guarda los datos y el horario completo. Devuelve false si el curso no está activo o no existe. */
-    boolean editarCursoConHorarios(Curso curso, List<HorarioCurso> horarios) throws SQLException;
+    boolean editarCursoConHorarios(Curso curso,
+        Map<DiaSemana, HorarioCurso> horariosPorDia,
+        ValidadorEdicion validador) throws RuntimeException;
 
-    boolean concluirCurso(int idCurso, LocalDate fechaActual) throws SQLException;
+    @FunctionalInterface
+    interface ValidadorEdicion {
+        void validar(Curso anterior, List<HorarioCurso> horariosGuardados, int inscritos);
+    }
+    boolean concluirCurso(int idCurso, LocalDate fechaActual) throws RuntimeException;
 }
 

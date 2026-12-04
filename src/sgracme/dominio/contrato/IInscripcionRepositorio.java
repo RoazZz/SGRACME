@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Inscripcion;
 
 /**
@@ -15,13 +16,19 @@ public interface IInscripcionRepositorio {
 
     Optional<Inscripcion> obtenerInscripcionPorId(int idInscripcion) throws SQLException;
 
-    List<Inscripcion> obtenerInscripcionesPorCurso(int idCurso) throws SQLException;
+    List<Inscripcion> obtenerInscripcionesPorCurso(int idCurso) throws RuntimeException;
 
     List<Inscripcion> obtenerInscripcionesPorEstudiante(int idEstudiante) throws SQLException;
 
-    int contarInscripcionesCursandoPorCurso(int idCurso) throws SQLException;
+    int contarInscripcionesCursandoPorCurso(int idCurso) throws RuntimeException;
 
     void registrarInscripciones(int idCurso, List<Integer> idsEstudiantes,
-            LocalDate fechaInscripcion) throws SQLException;
+        LocalDate fechaInscripcion, ValidadorAsignacion validador) throws RuntimeException;
+    
+    @FunctionalInterface
+    interface ValidadorAsignacion {
+        void validar(Estado estadoCurso, LocalDate fechaFin, int limiteEstudiantes,
+                List<Inscripcion> inscripciones);
+}
 }
 

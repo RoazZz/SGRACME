@@ -6,12 +6,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import sgracme.dominio.contrato.IInscripcionRepositorio;
 import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Inscripcion;
@@ -33,20 +32,18 @@ public class InscripcionDAO implements IInscripcionRepositorio {
     private static final String CONTAR_INSCRIPCIONES_CURSANDO =
             "SELECT COUNT(*) FROM inscripcion WHERE id_curso = ? AND estado = ?";
 
-    private static final String BLOQUEAR_CURSO_ACTIVO =
-            "SELECT limite_estudiantes FROM curso WHERE id_curso = ? "
-            + "AND estado = ? AND fecha_fin >= ? FOR UPDATE";
+    private static final String BLOQUEAR_CURSO =
+            "SELECT estado, fecha_fin, limite_estudiantes FROM curso WHERE id_curso = ? FOR UPDATE";
 
-    private static final String CONSULTAR_INSCRITOS =
-            "SELECT id_estudiante, estado = ? AS ocupa_cupo "
-            + "FROM inscripcion WHERE id_curso = ?";
+    private static final String CONSULTAR_POR_CURSO =
+            CONSULTAR_INSCRIPCIONES + " WHERE id_curso = ? ORDER BY id_inscripcion";
 
     private static final String REGISTRAR_INSCRIPCION =
             "INSERT INTO inscripcion (fecha_inscripcion, estado, id_estudiante, id_curso) "
             + "SELECT ?, ?, id_estudiante, ? FROM estudiante "
             + "WHERE id_estudiante = ? AND estado = ?";
 
-    private static final ZoneId ZONA_CURSOS = ZoneId.of("America/Mexico_City");
+    private static final Logger REGISTRADOR = Logger.getLogger(InscripcionDAO.class.getName());
     
     @Override
     public Optional<Inscripcion> obtenerInscripcionPorId(int idInscripcion) throws SQLException {
@@ -64,9 +61,12 @@ public class InscripcionDAO implements IInscripcionRepositorio {
     }
 
     @Override
-    public List<Inscripcion> obtenerInscripcionesPorCurso(int idCurso) throws SQLException {
-        String consulta = CONSULTAR_INSCRIPCIONES + " WHERE id_curso = ? ORDER BY id_inscripcion";
-        return consultarInscripciones(consulta, idCurso);
+    public List<Inscripcion> obtenerInscripcionesPorCurso(int idCurso) throws RuntimeException {
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            return consultarInscripciones(conexion, CONSULTAR_POR_CURSO, idCurso);
+        } catch (SQLException excepcion) {
+            throw errorAlmacenamiento("Error al consultar las inscripciones del curso.", excepcion);
+        }
     }
 
     @Override
@@ -74,13 +74,17 @@ public class InscripcionDAO implements IInscripcionRepositorio {
             throws SQLException {
         String consulta = CONSULTAR_INSCRIPCIONES + " WHERE id_estudiante = ? "
                 + "ORDER BY fecha_inscripcion DESC, id_inscripcion DESC";
-        return consultarInscripciones(consulta, idEstudiante);
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            return consultarInscripciones(conexion, consulta, idEstudiante);
+        }
     }
 
     @Override
-    public int contarInscripcionesCursandoPorCurso(int idCurso) throws SQLException {
+    public int contarInscripcionesCursandoPorCurso(int idCurso) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             return contarInscripcionesCursandoPorCurso(conexion, idCurso);
+        } catch (SQLException excepcion) {
+            throw errorAlmacenamiento("Error al contar los cupos ocupados.", excepcion);
         }
     }
 
@@ -107,19 +111,12 @@ public class InscripcionDAO implements IInscripcionRepositorio {
 
     @Override
     public void registrarInscripciones(int idCurso, List<Integer> idsEstudiantes,
-            LocalDate fechaInscripcion) throws SQLException {
-        if (idCurso <= 0 || fechaInscripcion == null) {
-            throw new IllegalArgumentException("Se requiere un curso y una fecha de inscripción.");
-        }
-        Set<Integer> seleccion = validarSeleccion(idsEstudiantes);
-
+            LocalDate fechaInscripcion, ValidadorAsignacion validador) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             conexion.setAutoCommit(false);
             try {
-                // El bloqueo serializa las asignaciones que usan este DAO para el mismo curso.
-                int limite = obtenerLimiteConBloqueo(conexion, idCurso);
-                validarCuposYDuplicados(conexion, idCurso, seleccion, limite);
-                insertarInscripciones(conexion, idCurso, seleccion, fechaInscripcion);
+                validarConDatosDelCurso(conexion, idCurso, validador);
+                insertarInscripciones(conexion, idCurso, idsEstudiantes, fechaInscripcion);
                 conexion.commit();
             } catch (SQLException | RuntimeException excepcion) {
                 try {
@@ -129,14 +126,15 @@ public class InscripcionDAO implements IInscripcionRepositorio {
                 }
                 throw excepcion;
             }
+        } catch (SQLException excepcion) {
+            throw errorAlmacenamiento("Error al registrar las inscripciones.", excepcion);
         }
     }
 
-    private List<Inscripcion> consultarInscripciones(String consulta, int identificador)
-            throws SQLException {
+    private List<Inscripcion> consultarInscripciones(Connection conexion, String consulta,
+            int identificador) throws SQLException {
         List<Inscripcion> inscripciones = new ArrayList<>();
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+        try (PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
             sentencia.setInt(1, identificador);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
@@ -157,60 +155,33 @@ public class InscripcionDAO implements IInscripcionRepositorio {
         return inscripcion;
     }
 
-    private Set<Integer> validarSeleccion(List<Integer> idsEstudiantes) {
-        if (idsEstudiantes == null || idsEstudiantes.isEmpty()) {
-            throw new IllegalArgumentException("Selecciona al menos un estudiante.");
-        }
-        Set<Integer> seleccion = new LinkedHashSet<>();
-        for (Integer idEstudiante : idsEstudiantes) {
-            if (idEstudiante == null || idEstudiante <= 0 || !seleccion.add(idEstudiante)) {
-                throw new IllegalArgumentException("Hay IDs inválidos o repetidos.");
-            }
-        }
-        return seleccion;
-    }
-
-    private int obtenerLimiteConBloqueo(Connection conexion, int idCurso) throws SQLException {
-        try (PreparedStatement sentencia = conexion.prepareStatement(BLOQUEAR_CURSO_ACTIVO)) {
+    private void validarConDatosDelCurso(Connection conexion, int idCurso,
+            ValidadorAsignacion validador) throws SQLException {
+        Estado estado;
+        LocalDate fechaFin;
+        int limite;
+        try (PreparedStatement sentencia = conexion.prepareStatement(BLOQUEAR_CURSO)) {
             sentencia.setInt(1, idCurso);
-            sentencia.setString(2, Estado.ACTIVO.getValorBaseDatos());
-            sentencia.setDate(3, Date.valueOf(LocalDate.now(ZONA_CURSOS)));
-
             try (ResultSet resultado = sentencia.executeQuery()) {
                 if (!resultado.next()) {
-                    throw new IllegalStateException("El curso no está disponible para inscripciones.");
+                    throw new IllegalStateException("El curso seleccionado ya no existe.");
                 }
-                return resultado.getInt("limite_estudiantes");
+                estado = Estado.obtenerPorValorBaseDatos(resultado.getString("estado"));
+                Date fecha = resultado.getDate("fecha_fin");
+                fechaFin = fecha == null ? null : fecha.toLocalDate();
+                limite = resultado.getInt("limite_estudiantes");
             }
         }
+        validador.validar(estado, fechaFin, limite,
+                consultarInscripciones(conexion, CONSULTAR_POR_CURSO, idCurso));
     }
 
-
-    private void validarCuposYDuplicados(Connection conexion, int idCurso,
-            Set<Integer> seleccion, int limite) throws SQLException {
-        int cuposOcupados = 0;
-        try (PreparedStatement sentencia = conexion.prepareStatement(CONSULTAR_INSCRITOS)) {
-            sentencia.setString(1, CURSANDO);
-            sentencia.setInt(2, idCurso);
-            try (ResultSet resultado = sentencia.executeQuery()) {
-                while (resultado.next()) {
-                    int idEstudiante = resultado.getInt("id_estudiante");
-                    if (seleccion.contains(idEstudiante)) {
-                        throw new IllegalStateException("Ya está inscrito el estudiante con ID "
-                                + idEstudiante + ".");
-                    }
-                    if (resultado.getBoolean("ocupa_cupo")) {
-                        cuposOcupados++;
-                    }
-                }
-            }
-        }
-        if (seleccion.size() > limite - cuposOcupados) {
-            throw new IllegalStateException("El curso no tiene cupos suficientes.");
-        }
+    private RuntimeException errorAlmacenamiento(String mensaje, SQLException excepcion) {
+        REGISTRADOR.log(Level.SEVERE, mensaje, excepcion);
+        return new RuntimeException(mensaje, excepcion);
     }
 
-    private void insertarInscripciones(Connection conexion, int idCurso, Set<Integer> seleccion,
+    private void insertarInscripciones(Connection conexion, int idCurso, List<Integer> seleccion,
             LocalDate fechaInscripcion) throws SQLException {
         try (PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_INSCRIPCION)) {
             sentencia.setDate(1, Date.valueOf(fechaInscripcion));

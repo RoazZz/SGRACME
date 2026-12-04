@@ -39,4 +39,7 @@ public interface IEstudianteRepositorio {
     void asignarTutor(int idPersonal, List<Integer> idsEstudiantes) throws RuntimeException;
     
     List<Estudiante> obtenerEstudiantesDisponiblesParaCurso(int idCurso) throws RuntimeException;
+    
+    List<Estudiante> buscarEstudiantesDisponiblesParaCurso(int idCurso, String criterio)
+        throws RuntimeException;
 }

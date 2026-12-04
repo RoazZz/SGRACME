@@ -1,6 +1,7 @@
 package sgracme.dominio.contrato;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import sgracme.dominio.dto.EstudianteDTO;
 import sgracme.dominio.pojo.AreaClinica;
@@ -36,7 +37,12 @@ public interface IEstudianteRepositorio {
 
     List<EstudianteDTO> consultarEstudiantesPorAreaClinica(int idAreaClinica)
         throws RuntimeException;
-    void asignarTutor(int idPersonal, List<Integer> idsEstudiantes) throws RuntimeException;
+    
+    void asignarTutor(int idPersonal, Map<Integer, Integer> tutoresAnteriores)
+        throws RuntimeException;
+
+    List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idPersonal)
+            throws RuntimeException;
     
     List<Estudiante> obtenerEstudiantesDisponiblesParaCurso(int idCurso) throws RuntimeException;
     

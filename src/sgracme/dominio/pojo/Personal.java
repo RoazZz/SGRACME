@@ -13,7 +13,7 @@ public class Personal {
     private String nombre;
     private String apellidoPaterno;
     private String apellidoMaterno;
-    private String matricula;
+    private String numeroPersonal;
     private String correo;
     private String telefono;
     private Estado estado;
@@ -25,13 +25,13 @@ public class Personal {
     
     
     public Personal(int idPersonal, String nombre, String apellidoPaterno,
-            String apellidoMaterno, String matricula, String correo, String telefono,
+            String apellidoMaterno, String numeroPersonal, String correo, String telefono,
             Estado estado, int idUsuario) {
         this.idPersonal = idPersonal;
         this.nombre = nombre;
         this.apellidoPaterno = apellidoPaterno;
         this.apellidoMaterno = apellidoMaterno;
-        this.matricula = matricula;
+        this.numeroPersonal = numeroPersonal;
         this.correo = correo;
         this.telefono = telefono;
         this.estado = estado;
@@ -70,12 +70,12 @@ public class Personal {
         this.apellidoMaterno = apellidoMaterno;
     }
 
-    public String getMatricula() {
-        return matricula;
+    public String getNumeroPersonal() {
+        return numeroPersonal;
     }
 
-    public void setMatricula(String matricula) {
-        this.matricula = matricula;
+    public void setNumeroPersonal(String numeroPersonal) {
+        this.numeroPersonal = numeroPersonal;
     }
 
     public String getCorreo() {

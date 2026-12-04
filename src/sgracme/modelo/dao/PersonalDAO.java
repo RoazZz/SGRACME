@@ -27,7 +27,7 @@ public class PersonalDAO implements IPersonalRepositorio{
     
     private static final String CONSULTA_DUPLICADO =
         "SELECT EXISTS (SELECT 1 FROM personal "
-        + "WHERE (matricula = ? OR telefono = ? OR correo = ?) AND id_personal <> ?) "
+        + "WHERE (numeroPersonal = ? OR telefono = ? OR correo = ?) AND id_personal <> ?) "
         + "OR EXISTS (SELECT 1 FROM usuario "
         + "WHERE nombre_usuario = ? AND id_usuario <> ?)";
     
@@ -36,12 +36,12 @@ public class PersonalDAO implements IPersonalRepositorio{
     
     private static final String REGISTRO_PERSONAL =
         "INSERT INTO personal (nombre, apellido_paterno, apellido_materno, "
-        + "correo, telefono, matricula, estado, id_usuario) "
+        + "correo, telefono, numeroPersonal, estado, id_usuario) "
         + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     
     private static final String CONSULTA_PERSONAL =
         "SELECT p.id_personal, p.nombre, p.apellido_paterno, "
-        + "p.apellido_materno, p.correo, p.telefono, p.matricula, "
+        + "p.apellido_materno, p.correo, p.telefono, p.numeroPersonal, "
         + "p.estado, u.id_usuario, u.nombre_usuario, "
         + "u.id_rol, r.nombre_rol "
         + "FROM personal p "
@@ -51,7 +51,7 @@ public class PersonalDAO implements IPersonalRepositorio{
     
     private static final String ACTUALIZAR_PERSONAL =
         "UPDATE personal SET nombre = ?, apellido_paterno = ?, "
-        + "apellido_materno = ?, matricula = ?, correo = ?, telefono = ? "
+        + "apellido_materno = ?, numeroPersonal = ?, correo = ?, telefono = ? "
         + "WHERE id_personal = ?";
     
     private static final String ACTUALIZAR_USUARIO =
@@ -77,7 +77,7 @@ public class PersonalDAO implements IPersonalRepositorio{
             PreparedStatement sentenciaConsultaPersonal =
                     conexion.prepareStatement(CONSULTA_DUPLICADO)) {
             
-            sentenciaConsultaPersonal.setString(1, personal.getMatricula());
+            sentenciaConsultaPersonal.setString(1, personal.getNumeroPersonal());
             sentenciaConsultaPersonal.setString(2, personal.getTelefono());
             sentenciaConsultaPersonal.setString(3, personal.getCorreo());
             sentenciaConsultaPersonal.setInt(4, personal.getIdPersonal());
@@ -134,7 +134,7 @@ public class PersonalDAO implements IPersonalRepositorio{
                     sentenciaRegistrarPersonal.setString(3, personal.getApellidoMaterno());
                     sentenciaRegistrarPersonal.setString(4, personal.getCorreo());
                     sentenciaRegistrarPersonal.setString(5, personal.getTelefono());
-                    sentenciaRegistrarPersonal.setString(6, personal.getMatricula());
+                    sentenciaRegistrarPersonal.setString(6, personal.getNumeroPersonal());
                     sentenciaRegistrarPersonal.setString(7, personal.getEstado().getValorBaseDatos());
                     sentenciaRegistrarPersonal.setInt(8, personal.getIdUsuario());
 
@@ -184,7 +184,7 @@ public class PersonalDAO implements IPersonalRepositorio{
                             resultado.getString("apellido_paterno"),
                             resultado.getString("apellido_materno") != null
                             ? resultado.getString("apellido_materno") : "",
-                            resultado.getString("matricula"),
+                            resultado.getString("numeroPersonal"),
                             resultado.getString("correo"),
                             resultado.getString("telefono"),
                             Estado.obtenerPorValorBaseDatos(
@@ -227,7 +227,7 @@ public class PersonalDAO implements IPersonalRepositorio{
                     sentenciaActualizarPersonal.setString(1, personal.getNombre());
                     sentenciaActualizarPersonal.setString(2, personal.getApellidoPaterno());
                     sentenciaActualizarPersonal.setString(3, personal.getApellidoMaterno());
-                    sentenciaActualizarPersonal.setString(4, personal.getMatricula());
+                    sentenciaActualizarPersonal.setString(4, personal.getNumeroPersonal());
                     sentenciaActualizarPersonal.setString(5, personal.getCorreo());
                     sentenciaActualizarPersonal.setString(6, personal.getTelefono());
                     sentenciaActualizarPersonal.setInt(7, personal.getIdPersonal());

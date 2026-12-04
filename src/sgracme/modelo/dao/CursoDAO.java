@@ -7,12 +7,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.time.LocalDate;
-import java.time.DayOfWeek;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
@@ -31,7 +26,10 @@ import sgracme.modelo.ConexionBD;
  */
 public class CursoDAO implements ICursoRepositorio {
     
-    private static final ZoneId ZONA_CURSOS = ZoneId.of("America/Mexico_City");
+    private static final String CONSULTAR_ULTIMO_CODIGO =
+            "SELECT codigo FROM curso WHERE CHAR_LENGTH(codigo) = 5 "
+            + "AND UPPER(codigo) REGEXP '^CU[0-9]{3}$' "
+            + "ORDER BY CAST(RIGHT(codigo, 3) AS UNSIGNED) DESC LIMIT 1";
 
     private static final String CONSULTAR_CURSOS = 
             "SELECT id_curso, codigo, nombre, descripcion, creditos, limite_estudiantes, " +
@@ -63,26 +61,30 @@ public class CursoDAO implements ICursoRepositorio {
     private final HorarioCursoDAO horarioCursoDAO = new HorarioCursoDAO();
 
     @Override
-    public List<Curso> obtenerCursos() throws SQLException {
+    public List<Curso> obtenerCursos() throws RuntimeException {
          String consulta = CONSULTAR_CURSOS + ORDENAR_CURSOS;
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
             return leerCursos(sentencia);
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al consultar los cursos.", excepcionSQL);
         }
     }
 
     @Override
-    public List<Curso> buscarCursosPorNombre(String nombre) throws SQLException {
+    public List<Curso> buscarCursosPorNombre(String nombre) throws RuntimeException {
         String consulta = CONSULTAR_CURSOS + " WHERE LOCATE(?, nombre) > 0" + ORDENAR_CURSOS;
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
             sentencia.setString(1, nombre);
             return leerCursos(sentencia);
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al buscar los cursos.", excepcionSQL);
         }
     }
 
     @Override
-    public Optional<Curso> obtenerCursoPorId(int idCurso) throws SQLException {
+    public Optional<Curso> obtenerCursoPorId(int idCurso) throws RuntimeException {
         String consulta = CONSULTAR_CURSOS + " WHERE id_curso = ?";
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
@@ -93,18 +95,19 @@ public class CursoDAO implements ICursoRepositorio {
                 }
                 return Optional.empty();
             }
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al consultar el curso.", excepcionSQL);
         }
     }
 
     @Override
     public int registrarCursoConHorarios(Curso curso, List<HorarioCurso> horarios)
-            throws SQLException {
-        Map<DiaSemana, HorarioCurso> horariosPorDia = validarCursoYHorarios(curso, horarios);
+            throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             conexion.setAutoCommit(false);
             try {
                 int idCurso = registrarCurso(conexion, curso);
-                for (HorarioCurso horario : horariosPorDia.values()) {
+                for (HorarioCurso horario : horarios) {
                     horarioCursoDAO.registrarHorario(conexion, idCurso, horario);
                 }
                 conexion.commit();
@@ -113,6 +116,8 @@ public class CursoDAO implements ICursoRepositorio {
                 revertirTransaccion(conexion, excepcion);
                 throw excepcion;
             }
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al registrar el curso y sus horarios.", excepcionSQL);
         }
     }
 
@@ -137,26 +142,22 @@ public class CursoDAO implements ICursoRepositorio {
     }
 
     private String generarCodigo(Connection conexion) throws SQLException {
-        try (PreparedStatement incrementar = conexion.prepareStatement(
-                "UPDATE secuencia_codigo_curso SET ultimo = ultimo + 1 WHERE id = 1 AND ultimo < 999")) {
-            if (incrementar.executeUpdate() != 1) {
-                throw new SQLException("No se pudo asignar el código. Revisa la secuencia y el límite CU999.");
-            }
-        }
-        try (PreparedStatement consulta = conexion.prepareStatement(
-                "SELECT ultimo FROM secuencia_codigo_curso WHERE id = 1");
+        try (PreparedStatement consulta = conexion.prepareStatement(CONSULTAR_ULTIMO_CODIGO);
                 ResultSet resultado = consulta.executeQuery()) {
-            if (!resultado.next()) {
-                throw new SQLException("No se pudo leer la secuencia de cursos.");
+            if (resultado.getMetaData().getColumnDisplaySize(1) < 5) {
+                throw new SQLException("La columna curso.codigo debe admitir cinco caracteres.");
             }
-            return String.format(Locale.ROOT, "CU%03d", resultado.getLong("ultimo"));
+            int ultimo = resultado.next() ? Integer.parseInt(resultado.getString("codigo").substring(2)) : 0;
+            if (ultimo == 999) {
+                throw new IllegalStateException("Se agotaron los códigos de curso al llegar a CU999.");
+            }
+            return String.format(Locale.ROOT, "CU%03d", ultimo + 1);
         }
     }
 
     @Override
-    public boolean editarCursoConHorarios(Curso curso, List<HorarioCurso> horarios)
-            throws SQLException {
-        Map<DiaSemana, HorarioCurso> horariosPorDia = validarCursoYHorarios(curso, horarios);
+    public boolean editarCursoConHorarios(Curso curso, Map<DiaSemana, HorarioCurso> horariosPorDia,
+            ValidadorEdicion validador) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             conexion.setAutoCommit(false);
             try {
@@ -168,10 +169,9 @@ public class CursoDAO implements ICursoRepositorio {
 
                 List<HorarioCurso> guardados =
                         horarioCursoDAO.obtenerHorariosPorCurso(conexion, curso.getIdCurso());
-                validarEdicion(anterior.get(), curso, guardados, horariosPorDia);
-                if (curso.getLimiteEstudiantes() < anterior.get().getLimiteEstudiantes()) {
-                    validarCupo(conexion, curso);
-                }
+                int inscritos = inscripcionDAO.contarInscripcionesCursandoPorCurso(
+                        conexion, curso.getIdCurso());
+                validador.validar(anterior.get(), guardados, inscritos);
                 editarCurso(conexion, curso);
                 horarioCursoDAO.sincronizarHorarios(conexion, curso.getIdCurso(), guardados,
                         horariosPorDia);
@@ -181,6 +181,8 @@ public class CursoDAO implements ICursoRepositorio {
                 revertirTransaccion(conexion, excepcion);
                 throw excepcion;
             }
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al editar el curso y sus horarios.", excepcionSQL);
         }
     }
 
@@ -193,10 +195,7 @@ public class CursoDAO implements ICursoRepositorio {
     }
 
     @Override
-    public boolean concluirCurso(int idCurso, LocalDate fechaActual) throws SQLException {
-        if (fechaActual == null || fechaActual.isAfter(LocalDate.now(ZONA_CURSOS))) {
-            throw new IllegalArgumentException("La fecha de conclusión no puede ser futura.");
-        }
+    public boolean concluirCurso(int idCurso, LocalDate fechaActual) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             conexion.setAutoCommit(false);
             try (PreparedStatement sentencia = conexion.prepareStatement(CONCLUIR_CURSO)) {
@@ -213,6 +212,8 @@ public class CursoDAO implements ICursoRepositorio {
                 revertirTransaccion(conexion, excepcion);
                 throw excepcion;
             }
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al concluir el curso.", excepcionSQL);
         }
     }
 
@@ -224,92 +225,6 @@ public class CursoDAO implements ICursoRepositorio {
                 return resultado.next() ? Optional.of(convertirCurso(resultado)) : Optional.empty();
             }
         }
-    }
-
-    private void validarEdicion(Curso anterior, Curso nuevo, List<HorarioCurso> guardados,
-            Map<DiaSemana, HorarioCurso> seleccionados) {
-        LocalDateTime ahora = LocalDateTime.now(ZONA_CURSOS);
-        boolean iniciado = anterior.getFechaInicio() != null && guardados.stream().anyMatch(horario ->
-                !primeraFecha(anterior.getFechaInicio(), horario.getDiaSemana())
-                        .atTime(horario.getHoraInicio()).isAfter(ahora));
-        if (!iniciado) {
-            return;
-        }
-        if (!anterior.getFechaInicio().equals(nuevo.getFechaInicio())
-                || !anterior.getFechaFin().equals(nuevo.getFechaFin())
-                || anterior.getLimiteEstudiantes() != nuevo.getLimiteEstudiantes()
-                || guardados.size() != seleccionados.size()) {
-            throw new IllegalStateException("El curso ya inició. Su calendario y cupo están cerrados.");
-        }
-        for (HorarioCurso guardado : guardados) {
-            HorarioCurso seleccionado = seleccionados.get(guardado.getDiaSemana());
-            if (seleccionado == null
-                    || !guardado.getHoraInicio().equals(seleccionado.getHoraInicio())
-                    || !guardado.getHoraFin().equals(seleccionado.getHoraFin())) {
-                throw new IllegalStateException("El curso ya inició. Su horario está cerrado.");
-            }
-        }
-    }
-
-    private void validarCupo(Connection conexion, Curso curso) throws SQLException {
-        int ocupados = inscripcionDAO.contarInscripcionesCursandoPorCurso(conexion, curso.getIdCurso());
-        if (curso.getLimiteEstudiantes() < ocupados) {
-            throw new IllegalStateException("El cupo es menor que la cantidad de inscritos.");
-        }
-    }
-
-    private Map<DiaSemana, HorarioCurso> validarCursoYHorarios(Curso curso,
-            List<HorarioCurso> horarios) {
-        if (curso == null) {
-            throw new IllegalArgumentException("Faltan los datos del curso.");
-        }
-        validarTexto(curso.getNombre(), 200, "nombre");
-        validarTexto(curso.getDescripcion(), 255, "descripción");
-        validarTexto(curso.getCapacitador(), 255, "capacitador");
-        if (curso.getCreditos() < 0 || curso.getLimiteEstudiantes() < 1) {
-            throw new IllegalArgumentException("Revisa los créditos y el límite de estudiantes.");
-        }
-        if (curso.getFechaInicio() == null || curso.getFechaFin() == null
-                || curso.getFechaFin().isBefore(curso.getFechaInicio())) {
-            throw new IllegalArgumentException("Revisa las fechas del curso.");
-        }
-        if (horarios == null || horarios.isEmpty()) {
-            throw new IllegalArgumentException("Selecciona al menos un día para el curso.");
-        }
-
-        Map<DiaSemana, HorarioCurso> horariosPorDia = new EnumMap<>(DiaSemana.class);
-        for (HorarioCurso horario : horarios) {
-            if (horario == null || horario.getDiaSemana() == null
-                    || horario.getHoraInicio() == null || horario.getHoraFin() == null) {
-                throw new IllegalArgumentException("Cada horario requiere un día y ambas horas.");
-            }
-            if (!horario.getHoraFin().isAfter(horario.getHoraInicio())) {
-                throw new IllegalArgumentException("La hora de fin debe ser posterior a la de inicio.");
-            }
-            if (horario.getHoraInicio().getNano() != 0 || horario.getHoraFin().getNano() != 0) {
-                throw new IllegalArgumentException("Las horas deben tener precisión de segundos.");
-            }
-            if (primeraFecha(curso.getFechaInicio(), horario.getDiaSemana())
-                    .isAfter(curso.getFechaFin())) {
-                throw new IllegalArgumentException("El día seleccionado queda fuera del periodo.");
-            }
-            if (horariosPorDia.put(horario.getDiaSemana(), horario) != null) {
-                throw new IllegalArgumentException("Cada día del curso solo puede aparecer una vez.");
-            }
-        }
-        return horariosPorDia;
-    }
-
-    private void validarTexto(String texto, int longitudMaxima, String campo) {
-        if (texto == null || texto.trim().isEmpty()
-                || texto.codePointCount(0, texto.length()) > longitudMaxima) {
-            throw new IllegalArgumentException("Revisa el campo " + campo + ".");
-        }
-    }
-
-    private LocalDate primeraFecha(LocalDate inicio, DiaSemana dia) {
-        // DiaSemana está ordenado de lunes a domingo, igual que DayOfWeek.
-        return inicio.with(TemporalAdjusters.nextOrSame(DayOfWeek.of(dia.ordinal() + 1)));
     }
 
     private void revertirTransaccion(Connection conexion, Exception excepcion) {

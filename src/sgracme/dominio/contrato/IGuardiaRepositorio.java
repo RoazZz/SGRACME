@@ -1,6 +1,5 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
 import java.util.List;
 import sgracme.dominio.dto.GuardiaDTO;
 import sgracme.dominio.pojo.Guardia;
@@ -17,15 +16,17 @@ public interface IGuardiaRepositorio {
 
     List<HorarioGuardia> obtenerHorariosPorEstudiante(int idEstudiante) throws RuntimeException;
 
-    GuardiaDTO consultarGuardia(int idGuardia) throws SQLException;
+    GuardiaDTO consultarGuardia(int idGuardia) throws RuntimeException;
 
-    boolean isGuardiaDuplicada(GuardiaDTO guardiaDTO) throws SQLException;
+    boolean isGuardiaDuplicada(GuardiaDTO guardiaDTO) throws RuntimeException;
 
-    int actualizarGuardia(GuardiaDTO guardiaDTO) throws SQLException;
+    boolean existeGuardiaDuplicadaParaRegistro(GuardiaDTO guardiaDTO) throws RuntimeException;
 
-    boolean hasEstudiantesAsignados(int idGuardia) throws SQLException;
+    int actualizarGuardia(GuardiaDTO guardiaDTO) throws RuntimeException;
 
-    int inactivarGuardia(int idGuardia) throws SQLException;
+    boolean hasEstudiantesAsignados(int idGuardia) throws RuntimeException;
+
+    int inactivarGuardia(int idGuardia) throws RuntimeException;
     
-    int registrarGuardia(GuardiaDTO guardiaDTO) throws SQLException;
+    int registrarGuardia(GuardiaDTO guardiaDTO) throws RuntimeException;
 }

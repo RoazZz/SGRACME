@@ -133,8 +133,15 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             + "FROM estudiante e "
             + "WHERE e.estado = ? AND NOT EXISTS ("
             + "SELECT 1 FROM inscripcion i "
-            + "WHERE i.id_estudiante = e.id_estudiante AND i.id_curso = ?) "
-            + "ORDER BY e.matricula, e.id_estudiante";
+            + "WHERE i.id_estudiante = e.id_estudiante AND i.id_curso = ?)";
+
+    private static final String FILTRAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO =
+            " AND (LOCATE(LOWER(?), LOWER(e.matricula)) > 0 "
+            + "OR LOCATE(LOWER(?), LOWER(CONCAT_WS(' ', e.nombre, "
+            + "e.apellido_paterno, e.apellido_materno))) > 0)";
+
+    private static final String ORDENAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO =
+            " ORDER BY e.matricula, e.id_estudiante";
 
     @Override
     public Optional<Estudiante> obtenerEstudiantePorId(int idEstudiante)
@@ -578,16 +585,30 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     @Override
     public List<Estudiante> obtenerEstudiantesDisponiblesParaCurso(int idCurso)
             throws RuntimeException {
-        if (idCurso <= 0) {
-            throw new IllegalArgumentException("El ID del curso debe ser válido.");
-        }
+        return consultarEstudiantesDisponiblesParaCurso(idCurso, "");
+    }
 
+    @Override
+    public List<Estudiante> buscarEstudiantesDisponiblesParaCurso(int idCurso, String criterio)
+            throws RuntimeException {
+        return consultarEstudiantesDisponiblesParaCurso(idCurso, criterio);
+    }
+
+    private List<Estudiante> consultarEstudiantesDisponiblesParaCurso(int idCurso,
+            String criterio) {
+        boolean aplicarFiltro = criterio != null && !criterio.isEmpty();
+        String consulta = CONSULTAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO
+                + (aplicarFiltro ? FILTRAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO : "")
+                + ORDENAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO;
         List<Estudiante> estudiantes = new ArrayList<>();
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(
-                        CONSULTAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO)) {
+                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
             sentencia.setString(1, Estado.ACTIVO.getValorBaseDatos());
             sentencia.setInt(2, idCurso);
+            if (aplicarFiltro) {
+                sentencia.setString(3, criterio);
+                sentencia.setString(4, criterio);
+            }
 
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {

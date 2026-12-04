@@ -166,24 +166,24 @@ public class PersonalDAO implements IPersonalRepositorio{
         }     
     }  
 
-    @Override
-    public PersonalDTO consultarPersonal(int idPersonal) throws SQLException {
-        
-        try(Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentenciaConsultarPersonal = 
-                        conexion.prepareStatement(CONSULTA_PERSONAL)){
-            
+        @Override
+    public PersonalDTO consultarPersonal(int idPersonal) throws RuntimeException {
+
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentenciaConsultarPersonal =
+                        conexion.prepareStatement(CONSULTA_PERSONAL)) {
+
             sentenciaConsultarPersonal.setInt(1, idPersonal);
-            
-            try(ResultSet resultado = sentenciaConsultarPersonal.executeQuery()){
-                
+
+            try (ResultSet resultado = sentenciaConsultarPersonal.executeQuery()) {
+
                 if (resultado.next()) {
                     Personal personal = new Personal(
                             resultado.getInt("id_personal"),
                             resultado.getString("nombre"),
                             resultado.getString("apellido_paterno"),
                             resultado.getString("apellido_materno") != null
-                            ? resultado.getString("apellido_materno") : "",
+                                    ? resultado.getString("apellido_materno") : "",
                             resultado.getString("numero_personal"),
                             resultado.getString("correo"),
                             resultado.getString("telefono"),
@@ -191,25 +191,30 @@ public class PersonalDAO implements IPersonalRepositorio{
                                     resultado.getString("estado")),
                             resultado.getInt("id_usuario")
                     );
-                    
+
                     Usuario usuario = new Usuario(
                             resultado.getInt("id_usuario"),
                             resultado.getString("nombre_usuario"),
                             null,
                             resultado.getInt("id_rol")
                     );
-                    
+
                     Rol rol = new Rol(
-                           resultado.getInt("id_rol"),
-                           resultado.getString("nombre_rol")
+                            resultado.getInt("id_rol"),
+                            resultado.getString("nombre_rol")
                     );
-                    
+
                     return new PersonalDTO(personal, usuario, rol);
                 }
-                
-                return null;          
-            }             
-        } 
+
+                return null;
+            }
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "Error al consultar el personal por ID", excepcionSQL);
+            throw new RuntimeException(
+                    "Error de conexión con el almacenamiento", excepcionSQL);
+        }
     }
 
     @Override

@@ -1,6 +1,5 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
 import java.util.List;
 import sgracme.dominio.pojo.AreaClinica;
 
@@ -15,13 +14,15 @@ public interface IAreaClinicaRepositorio {
 
     List<AreaClinica> buscarAreasClinicasPorNombre(String nombre) throws RuntimeException;
 
-    AreaClinica consultarAreaClinica(int idAreaClinica) throws SQLException;
+    AreaClinica consultarAreaClinica(int idAreaClinica) throws RuntimeException;
 
-    boolean isAreaClinicaDuplicada(String nombre, int idAreaClinica) throws SQLException;
+    boolean isAreaClinicaDuplicada(String nombre, int idAreaClinica) throws RuntimeException;
 
-    int actualizarAreaClinica(AreaClinica areaClinica) throws SQLException;
+    boolean existeAreaClinicaDuplicadaParaRegistro(String nombre) throws RuntimeException;
 
-    int inactivarAreaClinica(int idAreaClinica) throws SQLException;
+    int actualizarAreaClinica(AreaClinica areaClinica) throws RuntimeException;
+
+    int inactivarAreaClinica(int idAreaClinica) throws RuntimeException;
     
-    int registrarAreaClinica(AreaClinica areaClinica) throws SQLException;
+    int registrarAreaClinica(AreaClinica areaClinica) throws RuntimeException;
 }

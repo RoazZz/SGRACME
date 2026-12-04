@@ -18,6 +18,7 @@ import sgracme.modelo.ConexionBD;
  *
  * @author Angel de Jesús Rodríguez Espinosa
  * @author Ignacio Calixto León
+ * @author Alejandro González Lara
  */
 public class AreaClinicaDAO implements IAreaClinicaRepositorio {
     private static final Logger REGISTRADOR = Logger.getLogger(AreaClinicaDAO.class.getName());
@@ -44,6 +45,11 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
             + "AND estado = 'activo' "
             + "LIMIT 1";
     
+    private static final String CONSULTAR_DUPLICADA_PARA_REGISTRO =
+            "SELECT 1 FROM area_clinica "
+            + "WHERE LOWER(TRIM(nombre)) = LOWER(?) "
+            + "AND estado = 'activo' LIMIT 1";
+
     private static final String ACTUALIZAR_AREA_CLINICA
             = "UPDATE area_clinica "
             + "SET nombre = ?, descripcion = ?, limite_estudiantes = ? "
@@ -114,7 +120,7 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
     }
 
     @Override
-    public AreaClinica consultarAreaClinica(int idAreaClinica) throws SQLException {
+    public AreaClinica consultarAreaClinica(int idAreaClinica) throws RuntimeException {
         
         try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaConsultarAreaClinica
                 = conexion.prepareStatement(CONSULTAR_AREA_CLINICA)) {
@@ -136,11 +142,13 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
 
                 return null;
             }
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al consultar el área clínica.", excepcionSQL);
         }
     }
 
     @Override
-    public boolean isAreaClinicaDuplicada(String nombre, int idAreaClinica) throws SQLException {
+    public boolean isAreaClinicaDuplicada(String nombre, int idAreaClinica) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaConsultarDuplicado
                 = conexion.prepareStatement(CONSULTAR_AREA_CLINICA_DUPLICADA)) {
 
@@ -150,11 +158,28 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
             try (ResultSet resultado = sentenciaConsultarDuplicado.executeQuery()) {
                 return resultado.next();
             }
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al consultar áreas clínicas duplicadas.", excepcionSQL);
         }
     }
 
     @Override
-    public int actualizarAreaClinica(AreaClinica areaClinica) throws SQLException {
+    public boolean existeAreaClinicaDuplicadaParaRegistro(String nombre)
+            throws RuntimeException {
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia =
+                        conexion.prepareStatement(CONSULTAR_DUPLICADA_PARA_REGISTRO)) {
+            sentencia.setString(1, nombre);
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                return resultado.next();
+            }
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al consultar áreas clínicas duplicadas.", excepcionSQL);
+        }
+    }
+
+    @Override
+    public int actualizarAreaClinica(AreaClinica areaClinica) throws RuntimeException {
         
         String descripcion = areaClinica.getDescripcion();
 
@@ -177,40 +202,42 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
             }
 
             return filasAfectadas;
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al actualizar el área clínica.", excepcionSQL);
         }
     }
 
     @Override
-    public int inactivarAreaClinica(int idAreaClinica) throws SQLException {
+    public int inactivarAreaClinica(int idAreaClinica) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentenciaInactivarAreaClinica
                 = conexion.prepareStatement(INACTIVAR_AREA_CLINICA)) {
 
             sentenciaInactivarAreaClinica.setInt(1, idAreaClinica);
 
             return sentenciaInactivarAreaClinica.executeUpdate();
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al inactivar el área clínica.", excepcionSQL);
         }
     }
 
     @Override
-    public int registrarAreaClinica(AreaClinica areaClinica) throws SQLException {
-        String nombre = areaClinica.getNombre();
-        String descripcion = areaClinica.getDescripcion();
-
-        if (nombre == null || nombre.trim().isEmpty()
-                || descripcion == null || descripcion.trim().isEmpty()) {
-            throw new IllegalArgumentException("Completa el nombre y la descripción del área.");
-        }
-
+    public int registrarAreaClinica(AreaClinica areaClinica) throws RuntimeException {
         String insertarArea = "INSERT INTO area_clinica "
                 + "(nombre, descripcion, limite_estudiantes, estado) VALUES (?, ?, ?, ?)";
 
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(insertarArea)) {
-            sentencia.setString(1, nombre.trim());
-            sentencia.setString(2, descripcion.trim());
+            sentencia.setString(1, areaClinica.getNombre());
+            sentencia.setString(2, areaClinica.getDescripcion());
             sentencia.setInt(3, areaClinica.getLimiteEstudiantes());
             sentencia.setString(4, Estado.ACTIVO.getValorBaseDatos());
-            return sentencia.executeUpdate();
+            int filasAfectadas = sentencia.executeUpdate();
+            if (filasAfectadas != 1) {
+                throw new SQLException("No se pudo registrar el área clínica.");
+            }
+            return filasAfectadas;
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al registrar el área clínica.", excepcionSQL);
         }
     }
 }

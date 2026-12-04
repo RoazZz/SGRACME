@@ -27,7 +27,7 @@ public class PersonalDAO implements IPersonalRepositorio{
     
     private static final String CONSULTA_DUPLICADO =
         "SELECT EXISTS (SELECT 1 FROM personal "
-        + "WHERE (numeroPersonal = ? OR telefono = ? OR correo = ?) AND id_personal <> ?) "
+        + "WHERE (numero_personal = ? OR telefono = ? OR correo = ?) AND id_personal <> ?) "
         + "OR EXISTS (SELECT 1 FROM usuario "
         + "WHERE nombre_usuario = ? AND id_usuario <> ?)";
     
@@ -36,12 +36,12 @@ public class PersonalDAO implements IPersonalRepositorio{
     
     private static final String REGISTRO_PERSONAL =
         "INSERT INTO personal (nombre, apellido_paterno, apellido_materno, "
-        + "correo, telefono, numeroPersonal, estado, id_usuario) "
+        + "correo, telefono, numero_personal, estado, id_usuario) "
         + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     
     private static final String CONSULTA_PERSONAL =
         "SELECT p.id_personal, p.nombre, p.apellido_paterno, "
-        + "p.apellido_materno, p.correo, p.telefono, p.numeroPersonal, "
+        + "p.apellido_materno, p.correo, p.telefono, p.numero_personal, "
         + "p.estado, u.id_usuario, u.nombre_usuario, "
         + "u.id_rol, r.nombre_rol "
         + "FROM personal p "
@@ -51,7 +51,7 @@ public class PersonalDAO implements IPersonalRepositorio{
     
     private static final String ACTUALIZAR_PERSONAL =
         "UPDATE personal SET nombre = ?, apellido_paterno = ?, "
-        + "apellido_materno = ?, numeroPersonal = ?, correo = ?, telefono = ? "
+        + "apellido_materno = ?, numero_personal = ?, correo = ?, telefono = ? "
         + "WHERE id_personal = ?";
     
     private static final String ACTUALIZAR_USUARIO =
@@ -184,7 +184,7 @@ public class PersonalDAO implements IPersonalRepositorio{
                             resultado.getString("apellido_paterno"),
                             resultado.getString("apellido_materno") != null
                             ? resultado.getString("apellido_materno") : "",
-                            resultado.getString("numeroPersonal"),
+                            resultado.getString("numero_personal"),
                             resultado.getString("correo"),
                             resultado.getString("telefono"),
                             Estado.obtenerPorValorBaseDatos(

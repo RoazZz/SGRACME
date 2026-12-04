@@ -8,6 +8,11 @@ import java.sql.Statement;
 import java.sql.Time;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -69,8 +74,7 @@ public class GuardiaDAO implements IGuardiaRepositorio {
             + "WHERE tipo = ? "
             + "AND fecha_inicio = ? "
             + "AND fecha_fin = ? "
-            + "AND estado = 'activo' "
-            + "AND id_guardia <> ?";
+            + "AND estado = 'activo'";
     
     private static final String ACTUALIZAR_GUARDIA =
             "UPDATE guardia "
@@ -211,26 +215,28 @@ public class GuardiaDAO implements IGuardiaRepositorio {
     @Override
     public boolean isGuardiaDuplicada(GuardiaDTO guardiaDTO) throws SQLException {
 
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            return existeGuardiaDuplicada(conexion, guardiaDTO, true);
+        }
+    }
+
+    private boolean existeGuardiaDuplicada(Connection conexion, GuardiaDTO guardiaDTO,
+            boolean excluirGuardiaActual) throws SQLException {
         Guardia guardia = guardiaDTO.getGuardia();
-
-        Set<String> horariosSolicitados = new HashSet<>();
-
-        for (HorarioGuardia horario : guardiaDTO.getHorarios()) {
-            horariosSolicitados.add(
-                    horario.getDiaSemana().name() + "|"
-                    + horario.getHoraInicio() + "|"
-                    + horario.getHoraFin()
-            );
+        Set<String> horariosSolicitados = clavesHorarios(guardiaDTO.getHorarios());
+        String consulta = CONSULTAR_GUARDIAS_DUPLICADAS;
+        if (excluirGuardiaActual) {
+            consulta += " AND id_guardia <> ?";
         }
 
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentenciaConsultarGuardiasDuplicadas =
-                conexion.prepareStatement(CONSULTAR_GUARDIAS_DUPLICADAS)) {
-
-            sentenciaConsultarGuardiasDuplicadas.setString(1, guardia.getTipo());
+        try (PreparedStatement sentenciaConsultarGuardiasDuplicadas =
+                conexion.prepareStatement(consulta)) {
+            sentenciaConsultarGuardiasDuplicadas.setString(1, guardia.getTipo().trim());
             sentenciaConsultarGuardiasDuplicadas.setObject(2, guardia.getFechaInicio());
             sentenciaConsultarGuardiasDuplicadas.setObject(3, guardia.getFechaFin());
-            sentenciaConsultarGuardiasDuplicadas.setInt(4, guardia.getIdGuardia());
+            if (excluirGuardiaActual) {
+                sentenciaConsultarGuardiasDuplicadas.setInt(4, guardia.getIdGuardia());
+            }
 
             try (ResultSet resultado = sentenciaConsultarGuardiasDuplicadas.executeQuery()) {
                 while (resultado.next()) {
@@ -241,17 +247,7 @@ public class GuardiaDAO implements IGuardiaRepositorio {
                     horariosExistentes = consultarHorariosPorGuardia(
                             conexion, idGuardiaExistente);
 
-                    Set<String> horariosRegistrados = new HashSet<>();
-
-                    for (HorarioGuardia horario : horariosExistentes) {
-                        horariosRegistrados.add(
-                                horario.getDiaSemana().name() + "|"
-                                + horario.getHoraInicio() + "|"
-                                + horario.getHoraFin()
-                        );
-                    }
-
-                    if (horariosSolicitados.equals(horariosRegistrados)) {
+                    if (horariosSolicitados.equals(clavesHorarios(horariosExistentes))) {
                         return true;
                     }
                 }
@@ -259,6 +255,15 @@ public class GuardiaDAO implements IGuardiaRepositorio {
         }
         
         return false;
+    }
+
+    private Set<String> clavesHorarios(List<HorarioGuardia> horarios) {
+        Set<String> claves = new HashSet<>();
+        for (HorarioGuardia horario : horarios) {
+            claves.add(horario.getDiaSemana().name() + "|" + horario.getHoraInicio()
+                    + "|" + horario.getHoraFin());
+        }
+        return claves;
     }
 
     @Override
@@ -424,8 +429,8 @@ public class GuardiaDAO implements IGuardiaRepositorio {
                             resultado.getInt("id_horario_guardia"),
                             DiaSemana.obtenerPorValorBaseDatos(
                                     resultado.getString("dia_semana")),
-                            resultado.getTime("hora_inicio").toLocalTime(),
-                            resultado.getTime("hora_fin").toLocalTime(),
+                            resultado.getObject("hora_inicio", LocalTime.class),
+                            resultado.getObject("hora_fin", LocalTime.class),
                             resultado.getInt("id_guardia")
                     ));
                 }
@@ -437,17 +442,9 @@ public class GuardiaDAO implements IGuardiaRepositorio {
 
     @Override
     public int registrarGuardia(GuardiaDTO guardiaDTO) throws SQLException {
+        validarAlta(guardiaDTO);
         Guardia guardia = guardiaDTO.getGuardia();
         List<HorarioGuardia> horarios = guardiaDTO.getHorarios();
-
-        if (guardia == null || guardia.getTipo() == null || guardia.getTipo().trim().isEmpty()
-                || guardia.getFechaInicio() == null || guardia.getFechaFin() == null
-                || horarios == null || horarios.isEmpty()) {
-            throw new IllegalArgumentException("Completa los datos y horarios de la guardia.");
-        }
-        if (guardia.getFechaFin().isBefore(guardia.getFechaInicio())) {
-            throw new IllegalArgumentException("La fecha de fin es anterior a la de inicio.");
-        }
 
         String insertarGuardia = "INSERT INTO guardia (tipo, estado, fecha_inicio, fecha_fin) "
                 + "VALUES (?, ?, ?, ?)";
@@ -458,6 +455,9 @@ public class GuardiaDAO implements IGuardiaRepositorio {
             conexion.setAutoCommit(false);
 
             try {
+                if (existeGuardiaDuplicada(conexion, guardiaDTO, false)) {
+                    throw new IllegalArgumentException("Ya existe una guardia activa con esos datos y horarios.");
+                }
                 try (PreparedStatement sentenciaGuardia = conexion.prepareStatement(
                             insertarGuardia, Statement.RETURN_GENERATED_KEYS);
                         PreparedStatement sentenciaHorario =
@@ -480,14 +480,9 @@ public class GuardiaDAO implements IGuardiaRepositorio {
                     }
 
                     for (HorarioGuardia horario : horarios) {
-                        if (horario == null || horario.getDiaSemana() == null
-                                || horario.getHoraInicio() == null || horario.getHoraFin() == null) {
-                            throw new IllegalArgumentException("Completa los datos de cada horario.");
-                        }
-
                         sentenciaHorario.setString(1, horario.getDiaSemana().getValorBaseDatos());
-                        sentenciaHorario.setTime(2, Time.valueOf(horario.getHoraInicio()));
-                        sentenciaHorario.setTime(3, Time.valueOf(horario.getHoraFin()));
+                        sentenciaHorario.setString(2, horario.getHoraInicio().format(DateTimeFormatter.ISO_LOCAL_TIME));
+                        sentenciaHorario.setString(3, horario.getHoraFin().format(DateTimeFormatter.ISO_LOCAL_TIME));
                         sentenciaHorario.setInt(4, idGuardia);
 
                         if (sentenciaHorario.executeUpdate() != 1) {
@@ -505,6 +500,62 @@ public class GuardiaDAO implements IGuardiaRepositorio {
                 }
                 throw excepcion;
             }
+        }
+    }
+
+    private void validarAlta(GuardiaDTO datos) {
+        if (datos == null || datos.getGuardia() == null) {
+            throw new IllegalArgumentException("Faltan los datos de la guardia.");
+        }
+        Guardia guardia = datos.getGuardia();
+        String tipo = guardia.getTipo() == null ? "" : guardia.getTipo().trim();
+        if (tipo.isEmpty() || tipo.codePointCount(0, tipo.length()) > 255) {
+            throw new IllegalArgumentException("El tipo debe tener entre 1 y 255 caracteres.");
+        }
+        LocalDate inicio = guardia.getFechaInicio();
+        LocalDate fin = guardia.getFechaFin();
+        if (inicio == null || fin == null || fin.isBefore(inicio)) {
+            throw new IllegalArgumentException("El periodo de la guardia es inválido.");
+        }
+        if (datos.getHorarios() == null || datos.getHorarios().isEmpty()) {
+            throw new IllegalArgumentException("La guardia requiere al menos un horario.");
+        }
+
+        Map<LocalDateTime, LocalDateTime> turnos = new TreeMap<>();
+        long diasPeriodo = ChronoUnit.DAYS.between(inicio, fin);
+        for (HorarioGuardia horario : datos.getHorarios()) {
+            if (horario == null || horario.getDiaSemana() == null
+                    || horario.getHoraInicio() == null || horario.getHoraFin() == null) {
+                throw new IllegalArgumentException("Completa el día y las horas de cada horario.");
+            }
+            LocalTime entrada = horario.getHoraInicio();
+            LocalTime salida = horario.getHoraFin();
+            if (entrada.equals(salida) || entrada.getNano() != 0 || salida.getNano() != 0) {
+                throw new IllegalArgumentException("Indica horas distintas con precisión de segundos.");
+            }
+            // DiaSemana está ordenado de lunes a domingo, igual que DayOfWeek.
+            int dia = horario.getDiaSemana().ordinal() + 1;
+            int primerDia = Math.floorMod(dia - inicio.getDayOfWeek().getValue(), 7);
+            boolean nocturno = salida.isBefore(entrada);
+            if (primerDia > diasPeriodo || (nocturno && dia == fin.getDayOfWeek().getValue())) {
+                throw new IllegalArgumentException("El turno completo debe quedar dentro del periodo.");
+            }
+
+            // Ocho días cubren el patrón semanal y el cruce de su última noche.
+            for (int offset = primerDia; offset <= Math.min(7L, diasPeriodo); offset += 7) {
+                LocalDate fecha = inicio.plusDays(offset);
+                LocalDate fechaSalida = nocturno ? fecha.plusDays(1) : fecha;
+                if (turnos.put(fecha.atTime(entrada), fechaSalida.atTime(salida)) != null) {
+                    throw new IllegalArgumentException("Dos horarios comienzan al mismo tiempo.");
+                }
+            }
+        }
+        LocalDateTime salidaAnterior = null;
+        for (Map.Entry<LocalDateTime, LocalDateTime> turno : turnos.entrySet()) {
+            if (salidaAnterior != null && turno.getKey().isBefore(salidaAnterior)) {
+                throw new IllegalArgumentException("Dos horarios de la guardia se traslapan.");
+            }
+            salidaAnterior = turno.getValue();
         }
     }
 }

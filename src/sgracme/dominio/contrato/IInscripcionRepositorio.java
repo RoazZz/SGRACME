@@ -14,7 +14,8 @@ import sgracme.dominio.pojo.Inscripcion;
  */
 public interface IInscripcionRepositorio {
 
-    Optional<Inscripcion> obtenerInscripcionPorId(int idInscripcion) throws SQLException;
+    Optional<Inscripcion> obtenerInscripcionPorId(int idInscripcion)
+        throws RuntimeException;
 
     List<Inscripcion> obtenerInscripcionesPorCurso(int idCurso) throws RuntimeException;
 

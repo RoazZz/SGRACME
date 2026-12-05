@@ -40,9 +40,13 @@ public class HorarioCursoDAO implements IHorarioCursoRepositorio {
             "DELETE FROM horario_curso WHERE id_horario_curso = ? AND id_curso = ?";
 
     @Override
-    public List<HorarioCurso> obtenerHorariosPorCurso(int idCurso) throws SQLException {
+    public List<HorarioCurso> obtenerHorariosPorCurso(int idCurso)
+            throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             return obtenerHorariosPorCurso(conexion, idCurso);
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException(
+                    "Error al consultar los horarios del curso.", excepcionSQL);
         }
     }
 

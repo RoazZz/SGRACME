@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import sgracme.dominio.contrato.IAsistenciaRepositorio;
 import sgracme.dominio.contrato.IConstanciaRepositorio;
+import sgracme.dominio.contrato.IConstanciaRepositorio.DatosConstancia;
 import sgracme.dominio.contrato.ICursoRepositorio;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
 import sgracme.dominio.contrato.IHorarioCursoRepositorio;
@@ -22,15 +23,20 @@ import sgracme.dominio.pojo.Curso;
 import sgracme.dominio.pojo.Estudiante;
 import sgracme.dominio.pojo.HorarioCurso;
 import sgracme.dominio.pojo.Inscripcion;
+import sgracme.dominio.pojo.Rol;
+import sgracme.dominio.pojo.SesionUsuario;
+import sgracme.utilidad.Sesion;
 
 /**
- * Aplica las reglas de negocio para generar constancias de curso.
+ * Aplica las reglas de negocio para generar y validar constancias de curso.
  *
  * @author Alejandro González Lara
  */
 public class ConstanciaDM {
 
     private static final String PENDIENTE = "Pendiente";
+    private static final String VALIDADA = "Validada";
+    private static final String NO_VALIDADA = "No validada";
     private static final String COINCIDE = "Coincide";
     private static final String NO_COINCIDE = "No coincide";
     private static final String REGISTRO_INCOMPLETO = "Registro incompleto";
@@ -78,12 +84,7 @@ public class ConstanciaDM {
 
     public DetalleConstanciaDTO obtenerDetalleParaGeneracion(int idInscripcion)
             throws RuntimeException {
-        Inscripcion inscripcion = obtenerInscripcion(idInscripcion);
-        Curso curso = obtenerCursoConcluido(inscripcion.getIdCurso());
-        InscripcionEstudianteDTO datosInscripcion = obtenerDatosInscripcion(inscripcion);
-        List<AsistenciaSesionDTO> sesiones = calcularCruceAsistencia(curso,
-                inscripcion.getIdEstudiante());
-        return new DetalleConstanciaDTO(datosInscripcion, curso, sesiones);
+        return obtenerDetallePorInscripcion(idInscripcion);
     }
 
     public boolean generarConstancia(int idInscripcion) throws RuntimeException {
@@ -99,6 +100,64 @@ public class ConstanciaDM {
 
         Constancia constancia = new Constancia(PENDIENTE, 0, idInscripcion);
         return constanciaRepositorio.registrarConstancia(constancia);
+    }
+
+    public List<DatosConstancia> obtenerConstanciasPendientes() throws RuntimeException {
+        verificarCoordinador();
+        return constanciaRepositorio.obtenerConstanciasPendientes();
+    }
+
+    public List<DatosConstancia> buscarConstanciasPendientes(String criterio)
+            throws RuntimeException {
+        verificarCoordinador();
+        String criterioLimpio = criterio == null ? "" : criterio.trim();
+        if (criterioLimpio.isEmpty()) {
+            return constanciaRepositorio.obtenerConstanciasPendientes();
+        }
+        return constanciaRepositorio.buscarConstanciasPendientes(criterioLimpio);
+    }
+
+    public DetalleConstanciaDTO obtenerDetalleParaValidacion(int idConstancia)
+            throws RuntimeException {
+        verificarCoordinador();
+        Constancia constancia = obtenerConstanciaPendiente(idConstancia);
+        return obtenerDetallePorInscripcion(constancia.getIdInscripcion());
+    }
+
+    public boolean validarConstancia(int idConstancia, boolean validada)
+            throws RuntimeException {
+        verificarCoordinador();
+        obtenerConstanciaPendiente(idConstancia);
+        String estadoValidacion = validada ? VALIDADA : NO_VALIDADA;
+        return constanciaRepositorio.registrarValidacion(idConstancia, estadoValidacion);
+    }
+
+    private void verificarCoordinador() {
+        SesionUsuario usuario = Sesion.getUsuarioAutenticado();
+        if (usuario == null || !usuario.isActivo() || usuario.getIdPersonal() == null
+                || !Rol.NOMBRE_COORDINADOR.equals(usuario.getNombreRol())) {
+            throw new IllegalStateException(
+                    "Solo el coordinador activo puede validar constancias.");
+        }
+    }
+
+    private Constancia obtenerConstanciaPendiente(int idConstancia) {
+        if (idConstancia <= 0) {
+            throw new IllegalArgumentException("El ID de la constancia debe ser válido.");
+        }
+        return constanciaRepositorio.obtenerDetalleConstanciaPendiente(idConstancia)
+                .orElseThrow(() -> new IllegalStateException(
+                        "La constancia seleccionada no existe o ya no está pendiente."))
+                .getConstancia();
+    }
+
+    private DetalleConstanciaDTO obtenerDetallePorInscripcion(int idInscripcion) {
+        Inscripcion inscripcion = obtenerInscripcion(idInscripcion);
+        Curso curso = obtenerCursoConcluido(inscripcion.getIdCurso());
+        InscripcionEstudianteDTO datosInscripcion = obtenerDatosInscripcion(inscripcion);
+        List<AsistenciaSesionDTO> sesiones = calcularCruceAsistencia(curso,
+                inscripcion.getIdEstudiante());
+        return new DetalleConstanciaDTO(datosInscripcion, curso, sesiones);
     }
 
     private Curso obtenerCursoConcluido(int idCurso) {

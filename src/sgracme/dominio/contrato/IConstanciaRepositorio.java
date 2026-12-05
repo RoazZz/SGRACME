@@ -1,6 +1,5 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -18,14 +17,15 @@ public interface IConstanciaRepositorio {
 
     boolean registrarConstancia(Constancia constancia) throws RuntimeException;
 
-    List<DatosConstancia> obtenerConstanciasPendientes() throws SQLException;
+    List<DatosConstancia> obtenerConstanciasPendientes() throws RuntimeException;
 
-    List<DatosConstancia> buscarConstanciasPendientes(String criterio) throws SQLException;
+    List<DatosConstancia> buscarConstanciasPendientes(String criterio) throws RuntimeException;
 
     Optional<DatosConstancia> obtenerDetalleConstanciaPendiente(int idConstancia)
-            throws SQLException;
+            throws RuntimeException;
 
-    boolean registrarValidacion(int idConstancia, boolean validada) throws SQLException;
+    boolean registrarValidacion(int idConstancia, String estadoValidacion)
+            throws RuntimeException;
 
     final class DatosConstancia {
 

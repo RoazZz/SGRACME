@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import sgracme.dominio.contrato.IConstanciaRepositorio;
-import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Constancia;
 import sgracme.modelo.ConexionBD;
 
@@ -27,11 +26,6 @@ public class ConstanciaDAO implements IConstanciaRepositorio {
     private static final String CONSULTAR_POR_INSCRIPCION =
             "SELECT id_constancia, estado_validacion, id_inscripcion "
             + "FROM constancia WHERE id_inscripcion = ? ORDER BY id_constancia LIMIT 1";
-
-    private static final String BLOQUEAR_INSCRIPCION_DE_CURSO_CONCLUIDO =
-            "SELECT i.id_inscripcion FROM inscripcion i "
-            + "INNER JOIN curso c ON c.id_curso = i.id_curso "
-            + "WHERE i.id_inscripcion = ? AND c.estado = ? FOR UPDATE";
 
     private static final String REGISTRAR_CONSTANCIA =
             "INSERT INTO constancia (estado_validacion, id_inscripcion) VALUES (?, ?)";
@@ -60,42 +54,31 @@ public class ConstanciaDAO implements IConstanciaRepositorio {
 
     @Override
     public Optional<Constancia> obtenerConstanciaPorInscripcion(int idInscripcion)
-            throws SQLException {
-        try (Connection conexion = ConexionBD.obtenerConexion()) {
-            return consultarPorInscripcion(conexion, idInscripcion);
+            throws RuntimeException {
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(CONSULTAR_POR_INSCRIPCION)) {
+            sentencia.setInt(1, idInscripcion);
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                if (resultado.next()) {
+                    return Optional.of(convertirConstancia(resultado));
+                }
+                return Optional.empty();
+            }
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al consultar la constancia de la inscripción.",
+                    excepcionSQL);
         }
     }
 
     @Override
-    public boolean registrarConstanciaPendiente(int idInscripcion) throws SQLException {
-        try (Connection conexion = ConexionBD.obtenerConexion()) {
-            conexion.setAutoCommit(false);
-            try {
-                // El bloqueo de la inscripción mantiene juntas la revisión y el alta.
-                if (!bloquearInscripcionDeCursoConcluido(conexion, idInscripcion)
-                        || consultarPorInscripcion(conexion, idInscripcion).isPresent()) {
-                    conexion.rollback();
-                    return false;
-                }
-
-                try (PreparedStatement sentencia = conexion.prepareStatement(
-                        REGISTRAR_CONSTANCIA)) {
-                    sentencia.setString(1, PENDIENTE);
-                    sentencia.setInt(2, idInscripcion);
-                    if (sentencia.executeUpdate() != 1) {
-                        throw new SQLException("No se pudo registrar la constancia.");
-                    }
-                }
-                conexion.commit();
-                return true;
-            } catch (SQLException | RuntimeException excepcion) {
-                try {
-                    conexion.rollback();
-                } catch (SQLException excepcionReversion) {
-                    excepcion.addSuppressed(excepcionReversion);
-                }
-                throw excepcion;
-            }
+    public boolean registrarConstancia(Constancia constancia) throws RuntimeException {
+        try (Connection conexion = ConexionBD.obtenerConexion();
+                PreparedStatement sentencia = conexion.prepareStatement(REGISTRAR_CONSTANCIA)) {
+            sentencia.setString(1, constancia.getEstadoValidacion());
+            sentencia.setInt(2, constancia.getIdInscripcion());
+            return sentencia.executeUpdate() == 1;
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al registrar la constancia.", excepcionSQL);
         }
     }
 
@@ -153,31 +136,6 @@ public class ConstanciaDAO implements IConstanciaRepositorio {
             sentencia.setInt(2, idConstancia);
             sentencia.setString(3, PENDIENTE);
             return sentencia.executeUpdate() == 1;
-        }
-    }
-
-    private Optional<Constancia> consultarPorInscripcion(Connection conexion, int idInscripcion)
-            throws SQLException {
-        try (PreparedStatement sentencia = conexion.prepareStatement(CONSULTAR_POR_INSCRIPCION)) {
-            sentencia.setInt(1, idInscripcion);
-            try (ResultSet resultado = sentencia.executeQuery()) {
-                if (resultado.next()) {
-                    return Optional.of(convertirConstancia(resultado));
-                }
-                return Optional.empty();
-            }
-        }
-    }
-
-    private boolean bloquearInscripcionDeCursoConcluido(Connection conexion, int idInscripcion)
-            throws SQLException {
-        try (PreparedStatement sentencia = conexion.prepareStatement(
-                BLOQUEAR_INSCRIPCION_DE_CURSO_CONCLUIDO)) {
-            sentencia.setInt(1, idInscripcion);
-            sentencia.setString(2, Estado.INACTIVO.getValorBaseDatos());
-            try (ResultSet resultado = sentencia.executeQuery()) {
-                return resultado.next();
-            }
         }
     }
 

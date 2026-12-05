@@ -13,9 +13,10 @@ import sgracme.dominio.pojo.Constancia;
  */
 public interface IConstanciaRepositorio {
 
-    Optional<Constancia> obtenerConstanciaPorInscripcion(int idInscripcion) throws SQLException;
+    Optional<Constancia> obtenerConstanciaPorInscripcion(int idInscripcion)
+            throws RuntimeException;
 
-    boolean registrarConstanciaPendiente(int idInscripcion) throws SQLException;
+    boolean registrarConstancia(Constancia constancia) throws RuntimeException;
 
     List<DatosConstancia> obtenerConstanciasPendientes() throws SQLException;
 

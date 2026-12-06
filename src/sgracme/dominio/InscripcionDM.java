@@ -1,7 +1,7 @@
 package sgracme.dominio;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
+import sgracme.utilidad.FechaHoraSistema;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -23,7 +23,6 @@ import sgracme.dominio.pojo.Inscripcion;
  */
 public class InscripcionDM {
 
-    private static final ZoneId ZONA_CURSOS = ZoneId.of("America/Mexico_City");
     private static final String CURSANDO = "cursando";
 
     private final ICursoRepositorio cursoRepositorio;
@@ -39,7 +38,7 @@ public class InscripcionDM {
     }
 
     public Curso obtenerCursoParaAsignacion(int idCurso) throws RuntimeException {
-        return obtenerCursoParaAsignacion(idCurso, LocalDate.now(ZONA_CURSOS));
+        return obtenerCursoParaAsignacion(idCurso, FechaHoraSistema.hoy());
     }
 
     public int obtenerCuposDisponibles(int idCurso) throws RuntimeException {
@@ -67,13 +66,13 @@ public class InscripcionDM {
     public void validarAsignacion(int idCurso, List<Integer> idsEstudiantes)
             throws RuntimeException {
         Set<Integer> seleccion = validarSeleccion(idsEstudiantes);
-        validarAsignacion(idCurso, seleccion, LocalDate.now(ZONA_CURSOS));
+        validarAsignacion(idCurso, seleccion, FechaHoraSistema.hoy());
     }
 
     public void asignarEstudiantesACurso(int idCurso, List<Integer> idsEstudiantes)
             throws RuntimeException {
         Set<Integer> seleccion = validarSeleccion(idsEstudiantes);
-        LocalDate fechaInscripcion = LocalDate.now(ZONA_CURSOS);
+        LocalDate fechaInscripcion = FechaHoraSistema.hoy();
         validarAsignacion(idCurso, seleccion, fechaInscripcion);
 
         inscripcionRepositorio.registrarInscripciones(idCurso, new ArrayList<>(seleccion),

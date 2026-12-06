@@ -3,7 +3,7 @@ package sgracme.dominio;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
+import sgracme.utilidad.FechaHoraSistema;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -19,7 +19,6 @@ import sgracme.dominio.pojo.HorarioCurso;
 /** Aplica las reglas de registro, edición y conclusión de cursos. */
 public class CursoDM {
 
-    private static final ZoneId ZONA_CURSOS = ZoneId.of("America/Mexico_City");
     private final ICursoRepositorio contrato;
 
     public CursoDM(ICursoRepositorio contrato) {
@@ -45,7 +44,7 @@ public class CursoDM {
     }
 
     public boolean concluirCurso(int idCurso, LocalDate fechaActual) throws RuntimeException {
-        if (fechaActual == null || fechaActual.isAfter(LocalDate.now(ZONA_CURSOS))) {
+        if (fechaActual == null || fechaActual.isAfter(FechaHoraSistema.hoy())) {
             throw new IllegalArgumentException("La fecha de conclusión no puede ser futura.");
         }
         Optional<Curso> curso = contrato.obtenerCursoPorId(idCurso);
@@ -59,7 +58,7 @@ public class CursoDM {
 
     private void validarEdicion(Curso anterior, Curso nuevo, List<HorarioCurso> guardados,
             Map<DiaSemana, HorarioCurso> seleccionados) {
-        LocalDateTime ahora = LocalDateTime.now(ZONA_CURSOS);
+        LocalDateTime ahora = FechaHoraSistema.momentoActual();
         boolean iniciado = anterior.getFechaInicio() != null && guardados.stream().anyMatch(horario ->
                 !primeraFecha(anterior.getFechaInicio(), horario.getDiaSemana())
                         .atTime(horario.getHoraInicio()).isAfter(ahora));

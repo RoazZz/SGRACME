@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import sgracme.dominio.contrato.IAutenticacionRepositorio;
 import sgracme.dominio.pojo.SesionUsuario;
 import sgracme.modelo.dao.AutenticacionDAO;
+import sgracme.utilidad.FechaHoraSistema;
 import sgracme.utilidad.Utilidades;
 
 /**
@@ -60,7 +61,7 @@ public class AutenticacionDM {
             return;
         }
 
-        LocalDateTime momentoActual = LocalDateTime.now();
+        LocalDateTime momentoActual = FechaHoraSistema.momentoActual();
         if (momentoActual.isAfter(finDelBloqueo)) {
             finDelBloqueo = null;
             intentosFallidos = 0;
@@ -88,7 +89,7 @@ public class AutenticacionDM {
             return;
         }
 
-        finDelBloqueo = LocalDateTime.now().plusMinutes(MINUTOS_DE_BLOQUEO);
+        finDelBloqueo = FechaHoraSistema.momentoActual().plusMinutes(MINUTOS_DE_BLOQUEO);
         intentosFallidos = 0;
         throw new IllegalStateException(String.format(MENSAJE_BLOQUEO, MINUTOS_DE_BLOQUEO));
     }

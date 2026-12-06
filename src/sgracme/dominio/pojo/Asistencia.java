@@ -4,32 +4,35 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 /**
- * Representa un registro de entrada o salida de un estudiante.
+ * Representa un registro de asistencia de un estudiante, con su estado de
+ * entrada o salida y su tipo normal o extemporáneo.
  *
  * @author Ignacio Calixto León
  */
 public class Asistencia {
 
-    public static final String TIPO_ENTRADA = "entrada";
-    public static final String TIPO_SALIDA = "salida";
-    public static final String TIPO_ENTRADA_EXTEMPORANEA = "entrada extemporanea";
-    public static final String TIPO_SALIDA_EXTEMPORANEA = "salida extemporanea";
+    public static final String TIPO_NORMAL = "normal";
+    public static final String TIPO_EXTEMPORANEA = "extemporanea";
+    public static final String ESTADO_ENTRADA = "entrada";
+    public static final String ESTADO_SALIDA = "salida";
 
     private int idAsistencia;
     private LocalDate fecha;
     private LocalTime hora;
     private String tipo;
+    private String estado;
     private int idEstudiante;
 
     public Asistencia() {
     }
 
     public Asistencia(int idAsistencia, LocalDate fecha, LocalTime hora, String tipo,
-            int idEstudiante) {
+            String estado, int idEstudiante) {
         this.idAsistencia = idAsistencia;
         this.fecha = fecha;
         this.hora = hora;
         this.tipo = tipo;
+        this.estado = estado;
         this.idEstudiante = idEstudiante;
     }
 
@@ -65,12 +68,20 @@ public class Asistencia {
         this.tipo = tipo;
     }
 
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+
     public boolean isEntrada() {
-        return TIPO_ENTRADA.equals(tipo) || TIPO_ENTRADA_EXTEMPORANEA.equals(tipo);
+        return ESTADO_ENTRADA.equals(estado);
     }
 
     public boolean isSalida() {
-        return TIPO_SALIDA.equals(tipo) || TIPO_SALIDA_EXTEMPORANEA.equals(tipo);
+        return ESTADO_SALIDA.equals(estado);
     }
 
     public int getIdEstudiante() {

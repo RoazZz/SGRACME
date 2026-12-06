@@ -1,57 +1,33 @@
 package sgracme.gui.controlador;
 
-import java.io.IOException;
 import java.net.URL;
-import java.sql.SQLException;
-import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
-import sgracme.dominio.contrato.ICursoRepositorio;
+import sgracme.dominio.HorarioDM;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
-import sgracme.dominio.contrato.IGuardiaRepositorio;
-import sgracme.dominio.contrato.IHorarioCursoRepositorio;
-import sgracme.dominio.contrato.IInscripcionRepositorio;
-import sgracme.dominio.enumeracion.Estado;
+import sgracme.dominio.dto.HorarioGeneralDTO;
 import sgracme.dominio.pojo.BloqueHorario;
-import sgracme.dominio.pojo.Curso;
 import sgracme.dominio.pojo.Estudiante;
-import sgracme.dominio.pojo.Guardia;
-import sgracme.dominio.pojo.HorarioCurso;
-import sgracme.dominio.pojo.HorarioGuardia;
-import sgracme.dominio.pojo.Inscripcion;
+import sgracme.dominio.pojo.HorarioResidencia;
 import sgracme.dominio.pojo.SesionUsuario;
-import sgracme.modelo.dao.CursoDAO;
 import sgracme.modelo.dao.EstudianteDAO;
-import sgracme.modelo.dao.GuardiaDAO;
-import sgracme.modelo.dao.HorarioCursoDAO;
-import sgracme.modelo.dao.InscripcionDAO;
 import sgracme.utilidad.Sesion;
 import sgracme.utilidad.Utilidades;
 
 /**
- * Controla la pantalla que muestra al estudiante su horario general, armado con los
- * bloques de sus guardias y de los cursos que está cursando.
+ * Controla la pantalla que muestra al estudiante su horario general en una
+ * cuadrícula semanal, con los bloques de sus guardias y de sus cursos y el
+ * horario de su residencia en el encabezado de cada día.
  *
  * @author Ignacio Calixto León
  */
@@ -60,60 +36,40 @@ public class FXMLHorarioGeneralControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLHorarioGeneralControlador.class.getName());
 
-    private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
-    private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
     private static final String TITULO_HORARIO = "Horario general";
     private static final String TITULO_ERROR = "Error";
 
-    private static final String ESTADO_CURSANDO = "cursando";
-
     private static final String FORMATO_ESTUDIANTE = "Estudiante: %s";
     private static final String FORMATO_MATRICULA = "Matrícula: %s";
+    private static final String FORMATO_HORA_DE_LA_FILA = "%02d:00";
+    private static final String FORMATO_RANGO_DE_RESIDENCIA = "%s%n%s - %s";
+    private static final String FORMATO_ACTIVIDAD = "%s: %s%n%s - %s";
 
-    private static final String MENSAJE_ERROR_BASE_DATOS =
-            "No se pudo completar la acción. Error al intentar conectar con la base de datos. "
-            + "Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir la siguiente pantalla. Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_SIN_HORARIO =
-            "No se cuenta con un horario general asignado.";
-    private static final String MENSAJE_SIN_CURSOS = "No tiene cursos asignados.";
+    private static final int COLUMNA_DE_LAS_HORAS = 0;
+    private static final int FILA_DE_LOS_ENCABEZADOS = 0;
+    private static final double ALTURA_DE_LA_FILA = 46.0;
 
     @FXML
     private Label lblEstudiante;
     @FXML
     private Label lblMatricula;
     @FXML
-    private TableView<BloqueHorario> tvHorario;
-    @FXML
-    private TableColumn<BloqueHorario, BloqueHorario.Dia> colDia;
-    @FXML
-    private TableColumn<BloqueHorario, LocalTime> colHoraInicio;
-    @FXML
-    private TableColumn<BloqueHorario, LocalTime> colHoraFin;
-    @FXML
-    private TableColumn<BloqueHorario, BloqueHorario.Tipo> colTipo;
-    @FXML
-    private TableColumn<BloqueHorario, String> colActividad;
+    private GridPane gpHorario;
     @FXML
     private Button btnRegresar;
 
     private final IEstudianteRepositorio estudianteDAO = new EstudianteDAO();
-    private final IGuardiaRepositorio guardiaDAO = new GuardiaDAO();
-    private final IInscripcionRepositorio inscripcionDAO = new InscripcionDAO();
-    private final ICursoRepositorio cursoDAO = new CursoDAO();
-    private final IHorarioCursoRepositorio horarioCursoDAO = new HorarioCursoDAO();
+    private final HorarioDM horarioDM = new HorarioDM();
 
     @Override
     public void initialize(URL url, ResourceBundle recursos) {
-        colDia.setCellValueFactory(new PropertyValueFactory<>("dia"));
-        colHoraInicio.setCellValueFactory(new PropertyValueFactory<>("horaInicio"));
-        colHoraFin.setCellValueFactory(new PropertyValueFactory<>("horaFin"));
-        colTipo.setCellValueFactory(new PropertyValueFactory<>("tipo"));
-        colActividad.setCellValueFactory(new PropertyValueFactory<>("actividad"));
-
         SesionUsuario usuario = Sesion.getUsuarioAutenticado();
         if (usuario == null || usuario.getIdEstudiante() == null) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "Se abrió el horario general sin un estudiante en la sesión.");
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+                    "No se pudo cargar su horario. Por favor, inicie sesión nuevamente.",
+                    Alert.AlertType.ERROR);
             return;
         }
         mostrarDatosDelEstudiante(usuario);
@@ -122,16 +78,12 @@ public class FXMLHorarioGeneralControlador implements Initializable {
 
     @FXML
     private void regresar(ActionEvent evento) {
-        try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_MENU_PRINCIPAL));
-            Stage escenario = (Stage) btnRegresar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_MENU_PRINCIPAL);
-        } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el menú principal.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
-                    Alert.AlertType.ERROR);
-        }
+        cerrarVentana();
+    }
+
+    private void cerrarVentana() {
+        Stage escenario = (Stage) btnRegresar.getScene().getWindow();
+        escenario.close();
     }
 
     private void mostrarDatosDelEstudiante(SesionUsuario usuario) {
@@ -151,81 +103,115 @@ public class FXMLHorarioGeneralControlador implements Initializable {
 
     private void cargarHorario(int idEstudiante) {
         try {
-            List<BloqueHorario> bloquesDeCursos = armarBloquesDeCursos(idEstudiante);
-            List<BloqueHorario> bloques = new ArrayList<>(armarBloquesDeGuardias(idEstudiante));
-            bloques.addAll(bloquesDeCursos);
-            bloques.sort(Comparator.comparing(BloqueHorario::getDia)
-                    .thenComparing(BloqueHorario::getHoraInicio));
-            tvHorario.setItems(FXCollections.observableArrayList(bloques));
+            HorarioGeneralDTO horario = horarioDM.obtenerHorarioGeneral(idEstudiante);
 
-            if (bloques.isEmpty()) {
-                Utilidades.mostrarAlertaSimple(TITULO_HORARIO, MENSAJE_SIN_HORARIO,
+            if (horario.getBloques().isEmpty() && horario.getHorariosDeResidencia().isEmpty()) {
+                Utilidades.mostrarAlertaSimple(TITULO_HORARIO,
+                        "No se cuenta con un horario general asignado",
                         Alert.AlertType.INFORMATION);
-            } else if (bloquesDeCursos.isEmpty()) {
-                Utilidades.mostrarAlertaSimple(TITULO_HORARIO, MENSAJE_SIN_CURSOS,
-                        Alert.AlertType.INFORMATION);
+                return;
             }
-        } catch (SQLException excepcion) {
-            avisarErrorDeBaseDeDatos("Falló la consulta de los cursos del horario.", excepcion);
+
+            avisarLoQueNoTieneAsignado(horario);
+            dibujarCuadricula(horario);
         } catch (RuntimeException excepcion) {
             avisarErrorDeBaseDeDatos("Falló la consulta del horario general.", excepcion);
         }
     }
 
-    private List<BloqueHorario> armarBloquesDeGuardias(int idEstudiante) {
-        Map<Integer, String> tiposPorGuardia = new HashMap<>();
-        for (Guardia guardia : guardiaDAO.obtenerGuardiasPorEstudiante(idEstudiante)) {
-            tiposPorGuardia.put(guardia.getIdGuardia(), guardia.getTipo());
+    private void avisarLoQueNoTieneAsignado(HorarioGeneralDTO horario) {
+        if (!tieneBloquesDeTipo(horario, BloqueHorario.Tipo.CURSO)) {
+            Utilidades.mostrarAlertaSimple(TITULO_HORARIO, "No tiene cursos asignados",
+                    Alert.AlertType.INFORMATION);
         }
-
-        List<BloqueHorario> bloques = new ArrayList<>();
-        for (HorarioGuardia horario : guardiaDAO.obtenerHorariosPorEstudiante(idEstudiante)) {
-            bloques.add(new BloqueHorario(
-                    BloqueHorario.Dia.valueOf(horario.getDiaSemana().name()),
-                    horario.getHoraInicio(),
-                    horario.getHoraFin(),
-                    BloqueHorario.Tipo.GUARDIA,
-                    tiposPorGuardia.get(horario.getIdGuardia())));
+        if (!tieneBloquesDeTipo(horario, BloqueHorario.Tipo.GUARDIA)) {
+            Utilidades.mostrarAlertaSimple(TITULO_HORARIO, "No tiene una guardia asignada",
+                    Alert.AlertType.INFORMATION);
         }
-        return bloques;
+        if (horario.getHorariosDeResidencia().isEmpty()) {
+            Utilidades.mostrarAlertaSimple(TITULO_HORARIO, "No tiene una residencia asignada",
+                    Alert.AlertType.INFORMATION);
+        }
     }
 
-    private List<BloqueHorario> armarBloquesDeCursos(int idEstudiante) throws SQLException {
-        List<BloqueHorario> bloques = new ArrayList<>();
-        List<Inscripcion> inscripciones =
-                inscripcionDAO.obtenerInscripcionesPorEstudiante(idEstudiante);
+    private boolean tieneBloquesDeTipo(HorarioGeneralDTO horario, BloqueHorario.Tipo tipo) {
+        for (BloqueHorario bloque : horario.getBloques()) {
+            if (bloque.getTipo() == tipo) {
+                return true;
+            }
+        }
+        return false;
+    }
 
-        for (Inscripcion inscripcion : inscripciones) {
-            // Una inscripción concluida o un curso inactivo siguen registrados, pero ya no
-            // obligan al estudiante a presentarse, así que no forman parte de su horario.
-            if (!ESTADO_CURSANDO.equals(inscripcion.getEstado())) {
+    private void dibujarCuadricula(HorarioGeneralDTO horario) {
+        gpHorario.getChildren().clear();
+        gpHorario.add(crearCelda("Hora"), COLUMNA_DE_LAS_HORAS, FILA_DE_LOS_ENCABEZADOS);
+
+        for (BloqueHorario.Dia dia : BloqueHorario.Dia.values()) {
+            gpHorario.add(crearCelda(describirEncabezadoDelDia(horario, dia)),
+                    dia.ordinal() + 1, FILA_DE_LOS_ENCABEZADOS);
+        }
+
+        int fila = 1;
+        for (int hora = horario.getHoraInicial(); hora < horario.getHoraFinal(); hora++) {
+            gpHorario.add(crearCelda(String.format(FORMATO_HORA_DE_LA_FILA, hora)),
+                    COLUMNA_DE_LAS_HORAS, fila);
+            for (BloqueHorario.Dia dia : BloqueHorario.Dia.values()) {
+                gpHorario.add(crearCelda(describirActividades(horario, dia, hora)),
+                        dia.ordinal() + 1, fila);
+            }
+            fila++;
+        }
+    }
+
+    private Label crearCelda(String texto) {
+        Label celda = new Label(texto);
+        celda.setWrapText(true);
+        celda.setMaxWidth(Double.MAX_VALUE);
+        celda.setMinHeight(ALTURA_DE_LA_FILA);
+        return celda;
+    }
+
+    private String describirEncabezadoDelDia(HorarioGeneralDTO horario, BloqueHorario.Dia dia) {
+        HorarioResidencia residencia = buscarResidenciaDelDia(horario, dia);
+        if (residencia == null) {
+            return dia.toString();
+        }
+        return String.format(FORMATO_RANGO_DE_RESIDENCIA, dia, residencia.getHoraEntrada(),
+                residencia.getHoraSalida());
+    }
+
+    private HorarioResidencia buscarResidenciaDelDia(HorarioGeneralDTO horario,
+            BloqueHorario.Dia dia) {
+        for (HorarioResidencia residencia : horario.getHorariosDeResidencia()) {
+            if (residencia.getDiaSemana().name().equals(dia.name())) {
+                return residencia;
+            }
+        }
+        return null;
+    }
+
+    private String describirActividades(HorarioGeneralDTO horario, BloqueHorario.Dia dia,
+            int hora) {
+        StringBuilder descripcion = new StringBuilder();
+        for (BloqueHorario bloque : horario.getBloques()) {
+            if (bloque.getDia() != dia || !bloque.ocupaLaHora(hora)) {
                 continue;
             }
-            Optional<Curso> curso = cursoDAO.obtenerCursoPorId(inscripcion.getIdCurso());
-            if (!curso.isPresent() || curso.get().getEstado() != Estado.ACTIVO) {
-                continue;
+            if (descripcion.length() > 0) {
+                descripcion.append(System.lineSeparator());
             }
-            bloques.addAll(armarBloquesDelCurso(curso.get()));
+            descripcion.append(String.format(FORMATO_ACTIVIDAD, bloque.getTipo(),
+                    bloque.getActividad(), bloque.getHoraInicio(), bloque.getHoraFin()));
         }
-        return bloques;
+        return descripcion.toString();
     }
 
-    private List<BloqueHorario> armarBloquesDelCurso(Curso curso) throws SQLException {
-        List<BloqueHorario> bloques = new ArrayList<>();
-        for (HorarioCurso horario : horarioCursoDAO.obtenerHorariosPorCurso(curso.getIdCurso())) {
-            bloques.add(new BloqueHorario(
-                    BloqueHorario.Dia.valueOf(horario.getDiaSemana().name()),
-                    horario.getHoraInicio(),
-                    horario.getHoraFin(),
-                    BloqueHorario.Tipo.CURSO,
-                    curso.getNombre()));
-        }
-        return bloques;
-    }
-
-    private void avisarErrorDeBaseDeDatos(String detalle, Exception excepcion) {
+    private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
-        Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
+        Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+                "No se pudo completar la acción. Error al intentar conectar con la base de "
+                + "datos. Por favor, inténtelo más tarde.",
                 Alert.AlertType.ERROR);
     }
 }

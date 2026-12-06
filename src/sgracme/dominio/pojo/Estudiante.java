@@ -19,14 +19,14 @@ public class Estudiante {
     private String genero;
     private Estado estado;
     private int idUsuario;
-    private Integer idPersonal;
+    private Integer idTutor;
 
     public Estudiante() {
     }
 
     public Estudiante(int idEstudiante, String nombre, String apellidoPaterno,
             String apellidoMaterno, String matricula, String correo, String telefono,
-            String genero, Estado estado, int idUsuario, Integer idPersonal) {
+            String genero, Estado estado, int idUsuario, Integer idTutor) {
         this.idEstudiante = idEstudiante;
         this.nombre = nombre;
         this.apellidoPaterno = apellidoPaterno;
@@ -37,7 +37,7 @@ public class Estudiante {
         this.genero = genero;
         this.estado = estado;
         this.idUsuario = idUsuario;
-        this.idPersonal = idPersonal;
+        this.idTutor = idTutor;
     }
 
     public int getIdEstudiante() {
@@ -120,11 +120,11 @@ public class Estudiante {
         this.idUsuario = idUsuario;
     }
 
-    public Integer getIdPersonal() {
-        return idPersonal;
+    public Integer getIdTutor() {
+        return idTutor;
     }
 
-    public void setIdPersonal(Integer idPersonal) {
-        this.idPersonal = idPersonal;
+    public void setIdTutor(Integer idTutor) {
+        this.idTutor = idTutor;
     }
 }

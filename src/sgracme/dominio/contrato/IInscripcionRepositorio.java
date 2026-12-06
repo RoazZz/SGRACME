@@ -1,6 +1,5 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -14,12 +13,13 @@ import sgracme.dominio.pojo.Inscripcion;
  */
 public interface IInscripcionRepositorio {
 
-    Optional<Inscripcion> obtenerInscripcionPorId(int idInscripcion) throws SQLException;
+    Optional<Inscripcion> obtenerInscripcionPorId(int idInscripcion)
+        throws RuntimeException;
 
     List<Inscripcion> obtenerInscripcionesPorCurso(int idCurso) throws RuntimeException;
 
-    List<Inscripcion> obtenerInscripcionesPorEstudiante(int idEstudiante) throws SQLException;
-
+    List<Inscripcion> obtenerInscripcionesPorEstudiante(int idEstudiante) throws RuntimeException;
+    
     int contarInscripcionesCursandoPorCurso(int idCurso) throws RuntimeException;
 
     void registrarInscripciones(int idCurso, List<Integer> idsEstudiantes,

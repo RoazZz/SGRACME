@@ -40,7 +40,8 @@ public class GuardiaDAO implements IGuardiaRepositorio {
             + "FROM guardia "
             + "INNER JOIN estudiante_guardia "
             + "ON estudiante_guardia.id_guardia = guardia.id_guardia "
-            + "WHERE estudiante_guardia.id_estudiante = ? AND guardia.estado = 'activo' "
+            + "WHERE estudiante_guardia.id_estudiante = ? "
+            + "AND estudiante_guardia.estado = 'activo' AND guardia.estado = 'activo' "
             + "ORDER BY guardia.id_guardia";
 
     private static final String CONSULTAR_HORARIOS_DEL_ESTUDIANTE =
@@ -51,7 +52,8 @@ public class GuardiaDAO implements IGuardiaRepositorio {
             + "INNER JOIN guardia ON guardia.id_guardia = horario_guardia.id_guardia "
             + "INNER JOIN estudiante_guardia "
             + "ON estudiante_guardia.id_guardia = guardia.id_guardia "
-            + "WHERE estudiante_guardia.id_estudiante = ? AND guardia.estado = 'activo' "
+            + "WHERE estudiante_guardia.id_estudiante = ? "
+            + "AND estudiante_guardia.estado = 'activo' AND guardia.estado = 'activo' "
             + "ORDER BY horario_guardia.dia_semana, horario_guardia.hora_inicio";
     
     private static final String CONSULTAR_GUARDIA_POR_ID =

@@ -1,6 +1,5 @@
 package sgracme.gui.controlador;
 
-import java.io.IOException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,10 +9,7 @@ import java.util.logging.Logger;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -39,11 +35,6 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLRegistroEstudianteControlador.class.getName());
 
-    private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
-    private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
-    private static final String VISTA_BUSQUEDA_ESTUDIANTE =
-            "/sgracme/gui/vista/FXMLBusquedaEstudiante.fxml";
-    private static final String TITULO_BUSQUEDA_ESTUDIANTE = "SGRACME - Buscar estudiante";
     private static final String TITULO_REGISTRO = "Registro de estudiante";
     private static final String TITULO_ERROR = "Error";
 
@@ -61,8 +52,6 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     private static final String TEXTO_GUARDAR_CAMBIOS = "Guardar cambios";
     private static final String MENSAJE_ERROR_BASE_DATOS =
             "Error al intentar conectar con la base de datos. Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir la siguiente pantalla. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_CONFIRMAR_CANCELAR =
             "¿Está seguro que desea cancelar el registro?";
     private static final String MENSAJE_CONFIRMAR_CANCELAR_EDICION =
@@ -343,25 +332,11 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     }
 
     private void regresar() {
-        if (esEdicion()) {
-            irALaVista(VISTA_BUSQUEDA_ESTUDIANTE, TITULO_BUSQUEDA_ESTUDIANTE);
-            return;
-        }
-        irALaVista(VISTA_MENU_PRINCIPAL, TITULO_MENU_PRINCIPAL);
+        Stage escenario = (Stage) btnGuardar.getScene().getWindow();
+        escenario.close();
     }
 
-    private void irALaVista(String rutaDeLaVista, String titulo) {
-        try {
-            Parent vista = FXMLLoader.load(getClass().getResource(rutaDeLaVista));
-            Stage escenario = (Stage) btnGuardar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(titulo);
-        } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la siguiente pantalla.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
-                    Alert.AlertType.ERROR);
-        }
-    }
+
 
     private void ocultarMensajesDeError() {
         lblErrorMatricula.setText(MENSAJE_MATRICULA_INVALIDA);

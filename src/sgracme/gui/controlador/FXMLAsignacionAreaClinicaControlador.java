@@ -1,6 +1,5 @@
 package sgracme.gui.controlador;
 
-import java.io.IOException;
 import java.net.URL;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -13,10 +12,7 @@ import java.util.logging.Logger;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -50,17 +46,12 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLAsignacionAreaClinicaControlador.class.getName());
 
-    private static final String VISTA_CONSULTA_AREA_CLINICA =
-            "/sgracme/gui/vista/FXMLConsultaAreaClinica.fxml";
-    private static final String TITULO_AREAS_CLINICAS = "SGRACME - Áreas clínicas";
     private static final String TITULO_ASIGNACION = "Asignar estudiantes";
     private static final String TITULO_ERROR = "Error";
 
     private static final String MENSAJE_ERROR_BASE_DATOS =
             "No se pudo completar la acción. Error al intentar conectar con la base de datos. "
             + "Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir la pantalla de áreas clínicas. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_SIN_ESTUDIANTES =
             "Actualmente no hay estudiantes sin área asignada disponibles.";
     private static final String MENSAJE_SIN_SELECCION =
@@ -271,16 +262,8 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     }
 
     private void regresar() {
-        try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_CONSULTA_AREA_CLINICA));
-            Stage escenario = (Stage) btnAsignar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_AREAS_CLINICAS);
-        } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar las áreas clínicas.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
-                    Alert.AlertType.ERROR);
-        }
+        Stage escenario = (Stage) btnAsignar.getScene().getWindow();
+        escenario.close();
     }
 
     private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {

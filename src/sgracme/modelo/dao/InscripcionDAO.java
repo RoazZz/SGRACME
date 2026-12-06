@@ -46,17 +46,22 @@ public class InscripcionDAO implements IInscripcionRepositorio {
     private static final Logger REGISTRADOR = Logger.getLogger(InscripcionDAO.class.getName());
     
     @Override
-    public Optional<Inscripcion> obtenerInscripcionPorId(int idInscripcion) throws SQLException {
+    public Optional<Inscripcion> obtenerInscripcionPorId(int idInscripcion)
+            throws RuntimeException {
         String consulta = CONSULTAR_INSCRIPCIONES + " WHERE id_inscripcion = ?";
+
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
             sentencia.setInt(1, idInscripcion);
+
             try (ResultSet resultado = sentencia.executeQuery()) {
                 if (resultado.next()) {
                     return Optional.of(convertirInscripcion(resultado));
                 }
                 return Optional.empty();
             }
+        } catch (SQLException excepcion) {
+            throw errorAlmacenamiento("Error al consultar la inscripción.", excepcion);
         }
     }
 
@@ -71,11 +76,14 @@ public class InscripcionDAO implements IInscripcionRepositorio {
 
     @Override
     public List<Inscripcion> obtenerInscripcionesPorEstudiante(int idEstudiante)
-            throws SQLException {
+            throws RuntimeException {
         String consulta = CONSULTAR_INSCRIPCIONES + " WHERE id_estudiante = ? "
                 + "ORDER BY fecha_inscripcion DESC, id_inscripcion DESC";
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             return consultarInscripciones(conexion, consulta, idEstudiante);
+        } catch (SQLException excepcion) {
+            throw errorAlmacenamiento("Error al consultar las inscripciones del estudiante.",
+                    excepcion);
         }
     }
 

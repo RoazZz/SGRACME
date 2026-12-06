@@ -1,5 +1,4 @@
 package sgracme.dominio.contrato;
-import java.sql.SQLException;
 import java.util.List;
 import sgracme.dominio.pojo.HorarioCurso;
 
@@ -10,5 +9,6 @@ import sgracme.dominio.pojo.HorarioCurso;
  */
 public interface IHorarioCursoRepositorio {
 
-    List<HorarioCurso> obtenerHorariosPorCurso(int idCurso) throws SQLException;
+    List<HorarioCurso> obtenerHorariosPorCurso(int idCurso)
+        throws RuntimeException;
 }

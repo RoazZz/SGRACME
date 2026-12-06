@@ -19,6 +19,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IAreaClinicaRepositorio;
 import sgracme.dominio.enumeracion.Estado;
@@ -37,8 +38,6 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLConsultaAreaClinicaControlador.class.getName());
 
-    private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
-    private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
     private static final String VISTA_ASIGNACION_AREA_CLINICA =
             "/sgracme/gui/vista/FXMLAsignacionAreaClinica.fxml";
     private static final String TITULO_ASIGNACION = "SGRACME - Asignar estudiantes";
@@ -111,9 +110,12 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
             FXMLAsignacionAreaClinicaControlador controlador = cargador.getController();
             controlador.inicializarValores(seleccionada);
 
-            Stage escenario = (Stage) btnRegresar.getScene().getWindow();
+            Stage escenario = new Stage();
             escenario.setScene(new Scene(vista));
+            escenario.initModality(Modality.APPLICATION_MODAL);
             escenario.setTitle(TITULO_ASIGNACION);
+            escenario.showAndWait();
+            cargarAreasClinicas();
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la asignación de estudiantes.",
                     excepcion);
@@ -121,19 +123,15 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
                     Alert.AlertType.ERROR);
         }
     }
-
+    
     @FXML
     private void regresar(ActionEvent evento) {
-        try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_MENU_PRINCIPAL));
-            Stage escenario = (Stage) btnRegresar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_MENU_PRINCIPAL);
-        } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el menú principal.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
-                    Alert.AlertType.ERROR);
-        }
+        cerrarVentana();
+    }
+
+    private void cerrarVentana() {
+        Stage escenario = (Stage) btnRegresar.getScene().getWindow();
+        escenario.close();
     }
 
     private void cargarAreasClinicas() {

@@ -1,6 +1,5 @@
 package sgracme.gui.controlador;
 
-import java.io.IOException;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -14,10 +13,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -31,6 +27,7 @@ import sgracme.dominio.pojo.HorarioGuardia;
 import sgracme.dominio.pojo.SesionUsuario;
 import sgracme.modelo.dao.AsistenciaDAO;
 import sgracme.modelo.dao.GuardiaDAO;
+import sgracme.utilidad.FechaHoraSistema;
 import sgracme.utilidad.Sesion;
 import sgracme.utilidad.Utilidades;
 
@@ -45,15 +42,11 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLRegistroAsistenciaControlador.class.getName());
 
-    private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
-    private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
     private static final String TITULO_ASISTENCIA = "Registro de asistencia";
     private static final String TITULO_ERROR = "Error";
 
     private static final String MENSAJE_ERROR_BASE_DATOS =
             "Error al intentar conectar con la base de datos. Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir el menú principal. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_SIN_GUARDIA =
             "No tienes una guardia activa asignada. Acude con el personal administrativo.";
     private static final String MENSAJE_ASISTENCIA_COMPLETA = "Su asistencia ya fue registrada.";
@@ -94,8 +87,8 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
     private final IAsistenciaRepositorio asistenciaDAO = new AsistenciaDAO();
 
     private final List<HorarioGuardia> horariosDeHoy = new ArrayList<>();
-    private String tipoPorRegistrar;
-
+    private String estadoPorRegistrar;
+    
     @Override
     public void initialize(URL url, ResourceBundle recursos) {
         mostrarDatosDelEstudiante();
@@ -106,7 +99,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
 
     @FXML
     private void registrar(ActionEvent evento) {
-        LocalTime horaActual = LocalTime.now();
+        LocalTime horaActual = FechaHoraSistema.horaActual();
         if (estaDentroDeAlgunHorario(horaActual)) {
             guardarAsistencia(horaActual);
             return;
@@ -122,28 +115,25 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
 
     @FXML
     private void regresar(ActionEvent evento) {
-        try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_MENU_PRINCIPAL));
-            Stage escenario = (Stage) btnRegistrar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_MENU_PRINCIPAL);
-        } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el menú principal.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
-                    Alert.AlertType.ERROR);
-        }
+        cerrarVentana();
+    }
+
+    private void cerrarVentana() {
+        Stage escenario = (Stage) btnRegistrar.getScene().getWindow();
+        escenario.close();
     }
 
     private void guardarAsistencia(LocalTime horaActual) {
         Asistencia asistencia = new Asistencia();
-        asistencia.setFecha(LocalDate.now());
+        asistencia.setFecha(FechaHoraSistema.hoy());
         asistencia.setHora(horaActual);
-        asistencia.setTipo(tipoPorRegistrar);
+        asistencia.setEstado(estadoPorRegistrar);
+        asistencia.setTipo(Asistencia.TIPO_NORMAL);
         asistencia.setIdEstudiante(Sesion.getUsuarioAutenticado().getIdEstudiante());
 
         try {
             asistenciaDAO.registrarAsistencia(asistencia);
-            String mensaje = Asistencia.TIPO_ENTRADA.equals(tipoPorRegistrar)
+            String mensaje = Asistencia.ESTADO_ENTRADA.equals(estadoPorRegistrar)
                     ? MENSAJE_ENTRADA_REGISTRADA
                     : MENSAJE_SALIDA_REGISTRADA;
             Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, mensaje,
@@ -159,14 +149,15 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
         if (usuario != null) {
             lblNombreEstudiante.setText(usuario.getNombreCompleto());
         }
-        lblFecha.setText(LocalDate.now().format(FORMATO_FECHA));
-        lblHora.setText(LocalTime.now().format(FORMATO_HORA));
+        lblFecha.setText(FechaHoraSistema.hoy().format(FORMATO_FECHA));
+        lblHora.setText(FechaHoraSistema.horaActual().format(FORMATO_HORA));
     }
 
     private void iniciarReloj() {
         Timeline reloj = new Timeline(
                 new KeyFrame(Duration.seconds(SEGUNDOS_ENTRE_ACTUALIZACIONES),
-                        eventoDelReloj -> lblHora.setText(LocalTime.now().format(FORMATO_HORA))));
+                        eventoDelReloj -> lblHora.setText(
+                                FechaHoraSistema.horaActual().format(FORMATO_HORA))));
         reloj.setCycleCount(Timeline.INDEFINITE);
         reloj.play();
     }
@@ -226,7 +217,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
 
     private DiaSemana obtenerDiaDeHoy() {
         // DayOfWeek numera de 1 a 7 empezando en lunes, el mismo orden que DiaSemana.
-        int numeroDelDia = LocalDate.now().getDayOfWeek().getValue();
+        int numeroDelDia = FechaHoraSistema.hoy().getDayOfWeek().getValue();
         return DiaSemana.values()[numeroDelDia - 1];
     }
 
@@ -234,7 +225,8 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
         try {
             List<Asistencia> asistenciasDeHoy =
                     asistenciaDAO.obtenerAsistenciasPorEstudianteYFecha(
-                            Sesion.getUsuarioAutenticado().getIdEstudiante(), LocalDate.now());
+                            Sesion.getUsuarioAutenticado().getIdEstudiante(),
+                            FechaHoraSistema.hoy());
             boolean hayEntrada = false;
             boolean haySalida = false;
             for (Asistencia asistencia : asistenciasDeHoy) {
@@ -243,19 +235,19 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
             }
 
             if (!hayEntrada) {
-                tipoPorRegistrar = Asistencia.TIPO_ENTRADA;
+                estadoPorRegistrar = Asistencia.ESTADO_ENTRADA;
                 btnRegistrar.setText(TEXTO_REGISTRAR_ENTRADA);
                 btnRegistrar.setDisable(false);
                 return;
             }
             if (!haySalida) {
-                tipoPorRegistrar = Asistencia.TIPO_SALIDA;
+                estadoPorRegistrar = Asistencia.ESTADO_SALIDA;
                 btnRegistrar.setText(TEXTO_REGISTRAR_SALIDA);
                 btnRegistrar.setDisable(false);
                 return;
             }
 
-            tipoPorRegistrar = null;
+            estadoPorRegistrar = null;
             btnRegistrar.setDisable(true);
             Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, MENSAJE_ASISTENCIA_COMPLETA,
                     Alert.AlertType.INFORMATION);

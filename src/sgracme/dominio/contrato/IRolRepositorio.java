@@ -1,6 +1,5 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
 import java.util.Optional;
 import sgracme.dominio.pojo.Rol;
 

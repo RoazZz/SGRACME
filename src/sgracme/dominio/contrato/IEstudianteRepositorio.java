@@ -29,7 +29,7 @@ public interface IEstudianteRepositorio {
     boolean editarEstudiante(Estudiante estudiante) throws RuntimeException;
 
     boolean inactivarEstudiante(int idEstudiante) throws RuntimeException;
-    
+
     List<EstudianteDTO> consultarEstudiantes() throws RuntimeException;
 
     List<AreaClinica> obtenerAreasClinicasDisponiblesParaFiltro()
@@ -37,15 +37,16 @@ public interface IEstudianteRepositorio {
 
     List<EstudianteDTO> consultarEstudiantesPorAreaClinica(int idAreaClinica)
         throws RuntimeException;
-    
-    void asignarTutor(int idPersonal, Map<Integer, Integer> tutoresAnteriores)
+
+    void asignarTutor(int idTutor, Map<Integer, Integer> tutoresAnteriores)
         throws RuntimeException;
 
-    List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idPersonal)
-            throws RuntimeException;
-    
-    List<Estudiante> obtenerEstudiantesDisponiblesParaCurso(int idCurso) throws RuntimeException;
-    
+    List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idTutor)
+        throws RuntimeException;
+
+    List<Estudiante> obtenerEstudiantesDisponiblesParaCurso(int idCurso)
+        throws RuntimeException;
+
     List<Estudiante> buscarEstudiantesDisponiblesParaCurso(int idCurso, String criterio)
         throws RuntimeException;
 }

@@ -1,6 +1,5 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import sgracme.dominio.pojo.Asistencia;

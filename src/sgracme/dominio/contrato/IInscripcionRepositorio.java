@@ -19,8 +19,8 @@ public interface IInscripcionRepositorio {
 
     List<Inscripcion> obtenerInscripcionesPorCurso(int idCurso) throws RuntimeException;
 
-    List<Inscripcion> obtenerInscripcionesPorEstudiante(int idEstudiante) throws SQLException;
-
+    List<Inscripcion> obtenerInscripcionesPorEstudiante(int idEstudiante) throws RuntimeException;
+    
     int contarInscripcionesCursandoPorCurso(int idCurso) throws RuntimeException;
 
     void registrarInscripciones(int idCurso, List<Integer> idsEstudiantes,

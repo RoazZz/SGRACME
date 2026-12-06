@@ -7,6 +7,7 @@ import sgracme.dominio.contrato.IAsistenciaRepositorio;
 import sgracme.dominio.pojo.Asistencia;
 import sgracme.dominio.pojo.HorarioResidencia;
 import sgracme.modelo.dao.AsistenciaDAO;
+import sgracme.utilidad.FechaHoraSistema;
 
 /**
  * Aplica las reglas de negocio del registro de asistencia normal y del
@@ -55,18 +56,18 @@ public class AsistenciaDM {
 
     public void validarRegistroNormal(int idEstudiante, LocalTime hora, String estado)
             throws RuntimeException {
-        List<HorarioResidencia> horarios =
-                residenciaDM.obtenerHorariosDeResidenciaVigente(idEstudiante, LocalDate.now());
-        HorarioResidencia horarioDelDia =
-                residenciaDM.buscarHorarioDelDia(horarios, LocalDate.now());
+                LocalDate hoy = FechaHoraSistema.hoy();
+                List<HorarioResidencia> horarios =
+                        residenciaDM.obtenerHorariosDeResidenciaVigente(idEstudiante, hoy);
+                HorarioResidencia horarioDelDia = 
+                        residenciaDM.buscarHorarioDelDia(horarios, hoy);
 
         if (horarioDelDia == null) {
             throw new IllegalStateException("No tiene un horario de residencia asignado para el "
                     + "día de hoy. Acuda con el personal administrativo");
         }
-
-        List<Asistencia> asistenciasDelDia =
-                obtenerAsistenciasDelDia(idEstudiante, LocalDate.now());
+        
+        List<Asistencia> asistenciasDelDia = obtenerAsistenciasDelDia(idEstudiante, hoy);
         validarQueNoEsteDuplicada(asistenciasDelDia, estado, "Su asistencia ya fue registrada");
 
         if (Asistencia.ESTADO_SALIDA.equals(estado) && !tieneEntrada(asistenciasDelDia)) {
@@ -80,7 +81,7 @@ public class AsistenciaDM {
             throws RuntimeException {
         Asistencia asistencia = new Asistencia();
         asistencia.setIdEstudiante(idEstudiante);
-        asistencia.setFecha(LocalDate.now());
+        asistencia.setFecha(FechaHoraSistema.hoy());
         asistencia.setHora(hora);
         asistencia.setEstado(estado);
         asistencia.setTipo(Asistencia.TIPO_NORMAL);
@@ -128,8 +129,9 @@ public class AsistenciaDM {
 
     private void validarQueElEstudianteNoPuedaRegistrarla(LocalDate fecha,
             HorarioResidencia horarioDelDia) {
-        boolean esHoy = LocalDate.now().equals(fecha);
-        if (esHoy && residenciaDM.estaDentroDelHorario(horarioDelDia, LocalTime.now())) {
+                boolean esHoy = FechaHoraSistema.hoy().equals(fecha);
+        if (esHoy && residenciaDM.estaDentroDelHorario(horarioDelDia,
+                FechaHoraSistema.horaActual())) {
             throw new IllegalStateException("La fecha capturada es el día de hoy y el estudiante "
                     + "todavía está dentro de su horario de residencia. El estudiante debe "
                     + "registrar su asistencia por sí mismo.");

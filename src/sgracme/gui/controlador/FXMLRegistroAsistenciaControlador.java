@@ -156,8 +156,8 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
     private void iniciarReloj() {
         Timeline reloj = new Timeline(
                 new KeyFrame(Duration.seconds(SEGUNDOS_ENTRE_ACTUALIZACIONES),
-                        eventoDelReloj -> 
-                                lblHora.setText(LocalTime.now().format(FORMATO_HORA))));
+                        eventoDelReloj -> lblHora.setText(
+                                FechaHoraSistema.horaActual().format(FORMATO_HORA))));
         reloj.setCycleCount(Timeline.INDEFINITE);
         reloj.play();
     }

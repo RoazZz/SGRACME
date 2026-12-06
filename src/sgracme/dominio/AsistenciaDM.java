@@ -61,13 +61,13 @@ public class AsistenciaDM {
                 residenciaDM.obtenerHorariosDeResidenciaVigente(idEstudiante, hoy);
         HorarioResidencia horarioDelDia = residenciaDM.buscarHorarioDelDia(horarios, hoy);
         if (horarioDelDia == null) {
-        throw new IllegalStateException("No tiene un horario de residencia asignado para el "
+            throw new IllegalStateException("No tiene un horario de residencia asignado para el "
                 + "día de hoy. Acuda con el personal administrativo");
         }
-            
+        
         List<Asistencia> asistenciasDelDia = obtenerAsistenciasDelDia(idEstudiante, hoy);
-        validarQueNoEsteDuplicada(asistenciasDelDia, estado, "Su asistencia ya fue registrada");
-            
+        validarQueNoEsteDuplicada(asistenciasDelDia, estado, "Su asistencia ya fue registrada");    
+        
         if (Asistencia.ESTADO_SALIDA.equals(estado) && !tieneEntrada(asistenciasDelDia)) {
             throw new IllegalStateException("Su asistencia ya fue registrada");
         }

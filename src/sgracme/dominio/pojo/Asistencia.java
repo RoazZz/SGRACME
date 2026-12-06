@@ -4,7 +4,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 /**
- * Representa un registro de entrada o salida de un estudiante.
+ * Representa un registro de asistencia de un estudiante, con su estado de
+ * entrada o salida y su tipo normal o extemporáneo.
  *
  * @author Ignacio Calixto León
  */
@@ -15,12 +16,6 @@ public class Asistencia {
     public static final String ESTADO_ENTRADA = "entrada";
     public static final String ESTADO_SALIDA = "salida";
 
-    // Compatibilidad con los controladores actuales.
-    public static final String TIPO_ENTRADA = ESTADO_ENTRADA;
-    public static final String TIPO_SALIDA = ESTADO_SALIDA;
-    public static final String TIPO_ENTRADA_EXTEMPORANEA = "entrada extemporanea";
-    public static final String TIPO_SALIDA_EXTEMPORANEA = "salida extemporanea";
-
     private int idAsistencia;
     private LocalDate fecha;
     private LocalTime hora;
@@ -29,12 +24,6 @@ public class Asistencia {
     private int idEstudiante;
 
     public Asistencia() {
-    }
-
-    public Asistencia(int idAsistencia, LocalDate fecha, LocalTime hora, String tipo,
-            int idEstudiante) {
-        this(idAsistencia, fecha, hora, null, null, idEstudiante);
-        setTipo(tipo);
     }
 
     public Asistencia(int idAsistencia, LocalDate fecha, LocalTime hora, String tipo,
@@ -76,19 +65,7 @@ public class Asistencia {
     }
 
     public void setTipo(String tipo) {
-        // Los controladores anteriores todavía envían el tipo y el estado juntos.
-        if (TIPO_ENTRADA.equals(tipo) || TIPO_SALIDA.equals(tipo)) {
-            this.tipo = TIPO_NORMAL;
-            this.estado = tipo;
-        } else if (TIPO_ENTRADA_EXTEMPORANEA.equals(tipo)) {
-            this.tipo = TIPO_EXTEMPORANEA;
-            this.estado = ESTADO_ENTRADA;
-        } else if (TIPO_SALIDA_EXTEMPORANEA.equals(tipo)) {
-            this.tipo = TIPO_EXTEMPORANEA;
-            this.estado = ESTADO_SALIDA;
-        } else {
-            this.tipo = tipo;
-        }
+        this.tipo = tipo;
     }
 
     public String getEstado() {

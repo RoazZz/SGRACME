@@ -14,6 +14,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import sgracme.dominio.pojo.Rol;
 import sgracme.dominio.pojo.SesionUsuario;
@@ -98,38 +99,42 @@ public class FXMLMenuPrincipalControlador implements Initializable {
 
     @FXML
     private void registrarEstudiante(ActionEvent evento) {
-        irALaVista(VISTA_REGISTRO_ESTUDIANTE, TITULO_REGISTRO_ESTUDIANTE);
+        abrirVentana(VISTA_REGISTRO_ESTUDIANTE, TITULO_REGISTRO_ESTUDIANTE);
     }
 
     @FXML
     private void editarEstudiante(ActionEvent evento) {
-        irALaVista(VISTA_BUSQUEDA_ESTUDIANTE, TITULO_BUSQUEDA_ESTUDIANTE);
+        abrirVentana(VISTA_BUSQUEDA_ESTUDIANTE, TITULO_BUSQUEDA_ESTUDIANTE);
     }
 
     @FXML
     private void consultarAreasClinicas(ActionEvent evento) {
-        irALaVista(VISTA_CONSULTA_AREA_CLINICA, TITULO_AREAS_CLINICAS);
+        abrirVentana(VISTA_CONSULTA_AREA_CLINICA, TITULO_AREAS_CLINICAS);
     }
 
     @FXML
     private void registrarAsistencia(ActionEvent evento) {
-        irALaVista(VISTA_REGISTRO_ASISTENCIA, TITULO_REGISTRO_ASISTENCIA);
+        abrirVentana(VISTA_REGISTRO_ASISTENCIA, TITULO_REGISTRO_ASISTENCIA);
     }
 
     @FXML
     private void consultarHorario(ActionEvent evento) {
-        irALaVista(VISTA_HORARIO_GENERAL, TITULO_HORARIO_GENERAL);
+        abrirVentana(VISTA_HORARIO_GENERAL, TITULO_HORARIO_GENERAL);
     }
 
-    private void irALaVista(String rutaDeLaVista, String titulo) {
+    private void abrirVentana(String rutaDeLaVista, String titulo) {
         try {
             Parent vista = FXMLLoader.load(getClass().getResource(rutaDeLaVista));
-            Stage escenario = (Stage) btnCerrarSesion.getScene().getWindow();
+            Stage escenario = new Stage();
             escenario.setScene(new Scene(vista));
+            escenario.initModality(Modality.APPLICATION_MODAL);
             escenario.setTitle(titulo);
-        } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la siguiente pantalla.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
+            escenario.showAndWait();
+        } catch (IOException excepcionEntradaSalida) {
+            REGISTRADOR.log(Level.SEVERE, "No se pudo abrir la pantalla " + titulo,
+                    excepcionEntradaSalida);
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+                    "No se pudo abrir la pantalla. Por favor, inténtelo más tarde.",
                     Alert.AlertType.ERROR);
         }
     }

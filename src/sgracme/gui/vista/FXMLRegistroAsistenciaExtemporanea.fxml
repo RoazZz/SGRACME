@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane id="AnchorPane" prefHeight="440.0" prefWidth="650.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLRegistroAsistenciaExtemporaneaControlador">
+<AnchorPane id="AnchorPane" prefHeight="470.0" prefWidth="650.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLRegistroAsistenciaExtemporaneaControlador">
    <children>
       <Label alignment="CENTER" layoutX="40.0" layoutY="20.0" prefHeight="32.0" prefWidth="570.0" text="Registro de asistencia extemporánea">
          <font>
@@ -22,20 +22,23 @@
          </font>
       </Label>
       <Label fx:id="lblMatricula" layoutX="40.0" layoutY="98.0" prefHeight="20.0" prefWidth="570.0" text="Matrícula" />
-      <Label fx:id="lblGuardia" layoutX="40.0" layoutY="124.0" prefHeight="48.0" prefWidth="570.0" text="Guardia" wrapText="true" />
+      <Label fx:id="lblResidencia" layoutX="40.0" layoutY="124.0" prefHeight="56.0" prefWidth="570.0" text="Residencia" wrapText="true" />
 
-      <Label layoutX="40.0" layoutY="190.0" text="Fecha" />
-      <DatePicker fx:id="dpFecha" layoutX="40.0" layoutY="210.0" prefHeight="30.0" prefWidth="180.0" />
+      <Label layoutX="40.0" layoutY="195.0" text="Fecha" />
+      <DatePicker fx:id="dpFecha" layoutX="40.0" layoutY="215.0" prefHeight="30.0" prefWidth="180.0" />
+      <Label fx:id="lblErrorFecha" layoutX="40.0" layoutY="248.0" prefHeight="32.0" prefWidth="180.0" textFill="RED" wrapText="true" />
 
-      <Label layoutX="240.0" layoutY="190.0" text="Hora" />
-      <TextField fx:id="tfHora" layoutX="240.0" layoutY="210.0" prefHeight="30.0" prefWidth="160.0" promptText="HH:mm" />
+      <Label layoutX="240.0" layoutY="195.0" text="Hora" />
+      <TextField fx:id="tfHora" layoutX="240.0" layoutY="215.0" prefHeight="30.0" prefWidth="160.0" promptText="HH:mm" />
+      <Label fx:id="lblErrorHora" layoutX="240.0" layoutY="248.0" prefHeight="32.0" prefWidth="160.0" textFill="RED" wrapText="true" />
 
-      <Label layoutX="420.0" layoutY="190.0" text="Tipo de registro" />
-      <ComboBox fx:id="cbTipoRegistro" layoutX="420.0" layoutY="210.0" prefHeight="30.0" prefWidth="190.0" promptText="Selecciona el tipo..." />
+      <Label layoutX="420.0" layoutY="195.0" text="Entrada o salida" />
+      <ComboBox fx:id="cbRegistro" layoutX="420.0" layoutY="215.0" prefHeight="30.0" prefWidth="190.0" promptText="Selecciona una opción..." />
+      <Label fx:id="lblErrorRegistro" layoutX="420.0" layoutY="248.0" prefHeight="32.0" prefWidth="190.0" textFill="RED" wrapText="true" />
 
-      <Label layoutX="40.0" layoutY="260.0" prefHeight="40.0" prefWidth="570.0" text="La fecha debe corresponder a un día de guardia del estudiante y no puede ser posterior a la fecha y hora actuales." wrapText="true" />
+      <Label layoutX="40.0" layoutY="295.0" prefHeight="40.0" prefWidth="570.0" text="La fecha debe corresponder a un día del horario de residencia del estudiante y no puede ser posterior a la fecha y hora actuales." wrapText="true" />
 
-      <Button layoutX="340.0" layoutY="370.0" mnemonicParsing="false" onAction="#cancelar" prefHeight="32.0" prefWidth="120.0" text="Cancelar" />
-      <Button fx:id="btnRegistrar" layoutX="480.0" layoutY="370.0" mnemonicParsing="false" onAction="#registrar" prefHeight="32.0" prefWidth="130.0" text="Registrar" />
+      <Button layoutX="340.0" layoutY="400.0" mnemonicParsing="false" onAction="#cancelar" prefHeight="32.0" prefWidth="120.0" text="Cancelar" />
+      <Button fx:id="btnRegistrar" layoutX="480.0" layoutY="400.0" mnemonicParsing="false" onAction="#registrar" prefHeight="32.0" prefWidth="130.0" text="Registrar" />
    </children>
 </AnchorPane>

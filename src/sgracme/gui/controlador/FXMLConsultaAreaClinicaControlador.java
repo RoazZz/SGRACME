@@ -123,8 +123,8 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
                     Alert.AlertType.ERROR);
         }
     }
-
-        @FXML
+    
+    @FXML
     private void regresar(ActionEvent evento) {
         cerrarVentana();
     }

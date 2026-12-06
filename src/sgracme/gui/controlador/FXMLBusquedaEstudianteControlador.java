@@ -42,7 +42,6 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
 
     private static final String VISTA_REGISTRO_ESTUDIANTE =
             "/sgracme/gui/vista/FXMLRegistroEstudiante.fxml";
-    private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
     private static final String TITULO_EDICION = "SGRACME - Edición de estudiante";
     private static final String VISTA_ASISTENCIA_EXTEMPORANEA =
             "/sgracme/gui/vista/FXMLRegistroAsistenciaExtemporanea.fxml";

@@ -9,17 +9,16 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
-import sgracme.dominio.contrato.IPersonalRepositorio;
 import sgracme.dominio.contrato.IRolRepositorio;
-import sgracme.dominio.dto.PersonalDTO;
+import sgracme.dominio.contrato.ITutorRepositorio;
 import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Estudiante;
-import sgracme.dominio.pojo.Personal;
 import sgracme.dominio.pojo.Rol;
+import sgracme.dominio.pojo.Tutor;
 import sgracme.dominio.pojo.Usuario;
 import sgracme.modelo.dao.EstudianteDAO;
-import sgracme.modelo.dao.PersonalDAO;
 import sgracme.modelo.dao.RolDAO;
+import sgracme.modelo.dao.TutorDAO;
 import sgracme.utilidad.Utilidades;
 
 /**
@@ -53,16 +52,16 @@ public class EstudianteDM {
 
     private final IRolRepositorio rolDAO = new RolDAO();
     private final IEstudianteRepositorio estudianteRepositorio;
-    private final IPersonalRepositorio personalRepositorio;
+    private final ITutorRepositorio tutorRepositorio;
 
     public EstudianteDM() {
-        this(new EstudianteDAO(), new PersonalDAO());
+        this(new EstudianteDAO(), new TutorDAO());
     }
 
     public EstudianteDM(IEstudianteRepositorio estudianteRepositorio,
-            IPersonalRepositorio personalRepositorio) {
+            ITutorRepositorio tutorRepositorio) {
         this.estudianteRepositorio = estudianteRepositorio;
-        this.personalRepositorio = personalRepositorio;
+        this.tutorRepositorio = tutorRepositorio;
     }
 
     public List<String> obtenerGeneros() {
@@ -113,60 +112,64 @@ public class EstudianteDM {
         return !tieneCaracteresSeriados(contrasenia);
     }
 
-    public Personal obtenerTutorParaAsignacion(int idPersonal) throws RuntimeException {
-        if (idPersonal <= 0) {
+    public List<Tutor> listarTutoresActivos() throws RuntimeException {
+        return tutorRepositorio.listarTutoresActivos();
+    }
+
+    public Tutor obtenerTutorParaAsignacion(int idTutor) throws RuntimeException {
+        if (idTutor <= 0) {
             throw new IllegalArgumentException("El ID del tutor debe ser válido.");
         }
 
-        PersonalDTO datos = consultarPersonalRegistrado(idPersonal);
-        if (datos.getPersonal().getEstado() != Estado.ACTIVO
-                || datos.getRol() == null
-                || !Rol.NOMBRE_TUTOR.equals(datos.getRol().getNombreRol())) {
+        Tutor tutor = consultarTutorRegistrado(idTutor);
+        Rol rolTutor = rolDAO.obtenerRolPorNombre(Rol.NOMBRE_TUTOR)
+                .orElseThrow(() -> new IllegalStateException(
+                        "No existe el rol de tutor en la base de datos."));
+
+        if (tutor.getEstado() != Estado.ACTIVO || tutor.getIdRol() != rolTutor.getIdRol()) {
             throw new IllegalStateException("Selecciona un tutor activo.");
         }
-        return datos.getPersonal();
+        return tutor;
     }
 
-    public List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idPersonal)
+    public List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idTutor)
             throws RuntimeException {
-        obtenerTutorParaAsignacion(idPersonal);
-        return estudianteRepositorio.obtenerEstudiantesDisponiblesParaTutor(idPersonal);
+        obtenerTutorParaAsignacion(idTutor);
+        return estudianteRepositorio.obtenerEstudiantesDisponiblesParaTutor(idTutor);
     }
 
-    public Map<Integer, Personal> validarAsignacionTutor(int idPersonal,
+    public Map<Integer, Tutor> validarAsignacionTutor(int idTutor,
             List<Estudiante> estudiantesSeleccionados) throws RuntimeException {
-        Map<Integer, Integer> seleccion = validarSeleccionTutor(idPersonal,
+        Map<Integer, Integer> seleccion = validarSeleccionTutor(idTutor,
                 estudiantesSeleccionados);
-        Map<Integer, Personal> reasignaciones = new LinkedHashMap<>();
-        Map<Integer, Personal> tutoresConsultados = new HashMap<>();
+        Map<Integer, Tutor> reasignaciones = new LinkedHashMap<>();
+        Map<Integer, Tutor> tutoresConsultados = new HashMap<>();
 
         for (Map.Entry<Integer, Integer> estudiante : seleccion.entrySet()) {
             Integer idTutorAnterior = estudiante.getValue();
             if (idTutorAnterior != null) {
-                Personal tutorAnterior = tutoresConsultados.computeIfAbsent(idTutorAnterior,
-                        id -> consultarPersonalRegistrado(id).getPersonal());
+                Tutor tutorAnterior = tutoresConsultados.computeIfAbsent(idTutorAnterior,
+                        id -> consultarTutorRegistrado(id));
                 reasignaciones.put(estudiante.getKey(), tutorAnterior);
             }
         }
         return reasignaciones;
     }
 
-    public void asignarEstudiantesATutor(int idPersonal, List<Estudiante> estudiantesSeleccionados)
+    public void asignarEstudiantesATutor(int idTutor, List<Estudiante> estudiantesSeleccionados)
             throws RuntimeException {
-        Map<Integer, Integer> seleccion = validarSeleccionTutor(idPersonal,
+        Map<Integer, Integer> seleccion = validarSeleccionTutor(idTutor,
                 estudiantesSeleccionados);
-        estudianteRepositorio.asignarTutor(idPersonal, seleccion);
+        estudianteRepositorio.asignarTutor(idTutor, seleccion);
     }
 
-    private PersonalDTO consultarPersonalRegistrado(int idPersonal) {
-        PersonalDTO datos = personalRepositorio.consultarPersonal(idPersonal);
-        if (datos == null || datos.getPersonal() == null) {
-            throw new IllegalStateException("El personal con ID " + idPersonal + " no existe.");
-        }
-        return datos;
+    private Tutor consultarTutorRegistrado(int idTutor) {
+        return tutorRepositorio.obtenerTutorPorId(idTutor)
+                .orElseThrow(() -> new IllegalStateException(
+                        "El tutor con ID " + idTutor + " no existe."));
     }
 
-    private Map<Integer, Integer> validarSeleccionTutor(int idPersonal,
+    private Map<Integer, Integer> validarSeleccionTutor(int idTutor,
             List<Estudiante> estudiantesSeleccionados) {
         if (estudiantesSeleccionados == null || estudiantesSeleccionados.isEmpty()) {
             throw new IllegalArgumentException("Selecciona al menos un estudiante.");
@@ -178,13 +181,13 @@ public class EstudianteDM {
                     || seleccion.containsKey(estudiante.getIdEstudiante())) {
                 throw new IllegalArgumentException("Hay estudiantes inválidos o repetidos.");
             }
-            seleccion.put(estudiante.getIdEstudiante(), estudiante.getIdPersonal());
+            seleccion.put(estudiante.getIdEstudiante(), estudiante.getIdTutor());
         }
 
-        List<Estudiante> disponibles = obtenerEstudiantesDisponiblesParaTutor(idPersonal);
+        List<Estudiante> disponibles = obtenerEstudiantesDisponiblesParaTutor(idTutor);
         Map<Integer, Integer> tutoresActuales = new HashMap<>();
         for (Estudiante estudiante : disponibles) {
-            tutoresActuales.put(estudiante.getIdEstudiante(), estudiante.getIdPersonal());
+            tutoresActuales.put(estudiante.getIdEstudiante(), estudiante.getIdTutor());
         }
 
         for (Map.Entry<Integer, Integer> estudiante : seleccion.entrySet()) {

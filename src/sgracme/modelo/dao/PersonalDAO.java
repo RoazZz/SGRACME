@@ -55,7 +55,7 @@ public class PersonalDAO implements IPersonalRepositorio {
             CONSULTA_BASE_PERSONAL + " WHERE p.id_personal = ?";
 
     private static final String CONSULTAR_PERSONAL_ACTIVO =
-            CONSULTA_BASE_PERSONAL + " WHERE p.estado = ?";
+            CONSULTA_BASE_PERSONAL + " WHERE p.estado = ? AND r.nombre_rol IN (?, ?)";
 
     private static final String FILTRAR_PERSONAL_POR_CRITERIO =
             " AND (LOCATE(LOWER(?), LOWER(CONCAT_WS(' ', p.nombre, "
@@ -228,9 +228,11 @@ public class PersonalDAO implements IPersonalRepositorio {
                 PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
 
             sentencia.setString(1, Estado.ACTIVO.getValorBaseDatos());
+            sentencia.setString(2, Rol.NOMBRE_PERSONAL_ADMINISTRATIVO);
+            sentencia.setString(3, Rol.NOMBRE_COORDINADOR);
 
             for (int indice = 0; indice < parametros.length; indice++) {
-                sentencia.setString(indice + 2, parametros[indice]);
+                sentencia.setString(indice + 4, parametros[indice]);
             }
 
             try (ResultSet resultado = sentencia.executeQuery()) {

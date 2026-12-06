@@ -25,26 +25,56 @@ public class TutorDAO implements ITutorRepositorio {
             + "t.numero_personal, t.telefono, t.correo, t.estado, t.id_rol "
             + "FROM tutor t ";
 
-    private static final String LISTAR_ACTIVOS = CONSULTA_BASE
+    private static final String CONSULTAR_TUTORES_ACTIVOS = CONSULTA_BASE
             + "JOIN rol r ON r.id_rol = t.id_rol "
-            + "WHERE t.estado = ? AND r.nombre_rol = ? "
-            + "ORDER BY t.nombre, t.apellido_paterno, t.apellido_materno, t.id_tutor";
+            + "WHERE t.estado = ? AND r.nombre_rol = ?";
+
+    private static final String FILTRAR_TUTORES_POR_CRITERIO =
+            " AND (LOCATE(LOWER(?), LOWER(CONCAT_WS(' ', t.nombre, "
+            + "t.apellido_paterno, t.apellido_materno))) > 0 "
+            + "OR LOCATE(LOWER(?), LOWER(t.numero_personal)) > 0 "
+            + "OR LOCATE(LOWER(?), LOWER(t.correo)) > 0)";
+
+    private static final String ORDENAR_TUTORES =
+            " ORDER BY t.nombre, t.apellido_paterno, t.apellido_materno, t.id_tutor";
 
     private static final String OBTENER_POR_ID = CONSULTA_BASE + "WHERE t.id_tutor = ?";
 
     @Override
     public List<Tutor> listarTutoresActivos() throws RuntimeException {
+        return consultarTutoresActivos("");
+    }
+
+    @Override
+    public List<Tutor> buscarTutoresActivos(String criterio) throws RuntimeException {
+        return consultarTutoresActivos(
+                FILTRAR_TUTORES_POR_CRITERIO,
+                criterio,
+                criterio,
+                criterio
+        );
+    }
+
+    private List<Tutor> consultarTutoresActivos(String filtro, String... parametros) {
+        String consulta = CONSULTAR_TUTORES_ACTIVOS + filtro + ORDENAR_TUTORES;
+        List<Tutor> tutores = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(LISTAR_ACTIVOS)) {
+                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+
             sentencia.setString(1, Estado.ACTIVO.getValorBaseDatos());
             sentencia.setString(2, Rol.NOMBRE_TUTOR);
 
-            List<Tutor> tutores = new ArrayList<>();
+            for (int indice = 0; indice < parametros.length; indice++) {
+                sentencia.setString(indice + 3, parametros[indice]);
+            }
+
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
                     tutores.add(convertirTutor(resultado));
                 }
             }
+
             return tutores;
         } catch (SQLException causa) {
             REGISTRADOR.log(Level.SEVERE, "Error al listar tutores activos", causa);

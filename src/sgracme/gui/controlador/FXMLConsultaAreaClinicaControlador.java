@@ -19,6 +19,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IAreaClinicaRepositorio;
 import sgracme.dominio.enumeracion.Estado;
@@ -109,9 +110,12 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
             FXMLAsignacionAreaClinicaControlador controlador = cargador.getController();
             controlador.inicializarValores(seleccionada);
 
-            Stage escenario = (Stage) btnRegresar.getScene().getWindow();
+            Stage escenario = new Stage();
             escenario.setScene(new Scene(vista));
+            escenario.initModality(Modality.APPLICATION_MODAL);
             escenario.setTitle(TITULO_ASIGNACION);
+            escenario.showAndWait();
+            cargarAreasClinicas();
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la asignación de estudiantes.",
                     excepcion);

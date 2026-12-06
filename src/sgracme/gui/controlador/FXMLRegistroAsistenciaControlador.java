@@ -1,6 +1,5 @@
 package sgracme.gui.controlador;
 
-import java.io.IOException;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -14,10 +13,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -45,15 +41,11 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLRegistroAsistenciaControlador.class.getName());
 
-    private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
-    private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
     private static final String TITULO_ASISTENCIA = "Registro de asistencia";
     private static final String TITULO_ERROR = "Error";
 
     private static final String MENSAJE_ERROR_BASE_DATOS =
             "Error al intentar conectar con la base de datos. Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir el menú principal. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_SIN_GUARDIA =
             "No tienes una guardia activa asignada. Acude con el personal administrativo.";
     private static final String MENSAJE_ASISTENCIA_COMPLETA = "Su asistencia ya fue registrada.";

@@ -1,6 +1,5 @@
 package sgracme.gui.controlador;
 
-import java.io.IOException;
 import java.net.URL;
 import java.sql.SQLException;
 import java.time.LocalTime;
@@ -16,10 +15,7 @@ import java.util.logging.Logger;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -71,8 +67,6 @@ public class FXMLHorarioGeneralControlador implements Initializable {
     private static final String MENSAJE_ERROR_BASE_DATOS =
             "No se pudo completar la acción. Error al intentar conectar con la base de datos. "
             + "Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir la siguiente pantalla. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_SIN_HORARIO =
             "No se cuenta con un horario general asignado.";
     private static final String MENSAJE_SIN_CURSOS = "No tiene cursos asignados.";

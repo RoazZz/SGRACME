@@ -33,26 +33,26 @@ public class EstudianteDAO implements IEstudianteRepositorio {
 
     private static final String CONSULTAR_ESTUDIANTE_POR_ID =
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
-            + "correo, telefono, genero, estado, id_usuario, id_personal "
+            + "correo, telefono, genero, estado, id_usuario, id_tutor "
             + "FROM estudiante "
             + "WHERE id_estudiante = ?";
 
     private static final String BUSCAR_ESTUDIANTES_POR_MATRICULA =
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
-            + "correo, telefono, genero, estado, id_usuario, id_personal "
+            + "correo, telefono, genero, estado, id_usuario, id_tutor "
             + "FROM estudiante "
             + "WHERE LOCATE(?, matricula) > 0 "
             + "ORDER BY matricula, id_estudiante";
 
     private static final String CONSULTAR_ESTUDIANTES_DUPLICADOS =
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
-            + "correo, telefono, genero, estado, id_usuario, id_personal "
+            + "correo, telefono, genero, estado, id_usuario, id_tutor "
             + "FROM estudiante "
             + "WHERE (matricula = ? OR correo = ? OR telefono = ?) AND id_estudiante <> ?";
 
     private static final String CONSULTAR_ESTUDIANTES_SIN_AREA_CLINICA =
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
-            + "correo, telefono, genero, estado, id_usuario, id_personal "
+            + "correo, telefono, genero, estado, id_usuario, id_tutor "
             + "FROM estudiante "
             + "WHERE estado = 'activo' AND NOT EXISTS ("
             + "SELECT 1 FROM residencia "
@@ -76,22 +76,22 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             "INSERT INTO estudiante (nombre, apellido_paterno, apellido_materno, matricula, "
             + "correo, telefono, genero, id_usuario) "
             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-    
-    private static final String CONSULTAR_ESTUDIANTES
-            = "SELECT e.matricula, e.nombre, e.apellido_paterno, "
+
+    private static final String CONSULTAR_ESTUDIANTES =
+            "SELECT e.matricula, e.nombre, e.apellido_paterno, "
             + "e.apellido_materno, e.correo, ac.nombre AS area_clinica, "
-            + "p.nombre AS nombre_tutor, "
-            + "p.apellido_paterno AS apellido_paterno_tutor, "
-            + "p.apellido_materno AS apellido_materno_tutor "
+            + "t.nombre AS nombre_tutor, "
+            + "t.apellido_paterno AS apellido_paterno_tutor, "
+            + "t.apellido_materno AS apellido_materno_tutor "
             + "FROM estudiante e "
-            + "LEFT JOIN personal p ON e.id_personal = p.id_personal "
+            + "LEFT JOIN tutor t ON e.id_tutor = t.id_tutor "
             + "LEFT JOIN residencia r ON e.id_estudiante = r.id_estudiante "
             + "LEFT JOIN area_clinica ac ON r.id_area_clinica = ac.id_area_clinica "
             + "AND ac.estado = 'activo' "
             + "WHERE e.estado = 'activo'";
-    
-    private static final String CONSULTAR_AREAS_CLINICAS_DISPONIBLES_PARA_FILTRO
-            = "SELECT ac.id_area_clinica, ac.nombre "
+
+    private static final String CONSULTAR_AREAS_CLINICAS_DISPONIBLES_PARA_FILTRO =
+            "SELECT ac.id_area_clinica, ac.nombre "
             + "FROM area_clinica ac "
             + "WHERE ac.estado = 'activo' "
             + "AND EXISTS ("
@@ -102,41 +102,40 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             + "AND e.estado = 'activo'"
             + ")";
 
-    private static final String CONSULTAR_ESTUDIANTES_POR_AREA_CLINICA
-            = "SELECT e.matricula, e.nombre, e.apellido_paterno, "
+    private static final String CONSULTAR_ESTUDIANTES_POR_AREA_CLINICA =
+            "SELECT e.matricula, e.nombre, e.apellido_paterno, "
             + "e.apellido_materno, e.correo, ac.nombre AS area_clinica, "
-            + "p.nombre AS nombre_tutor, "
-            + "p.apellido_paterno AS apellido_paterno_tutor, "
-            + "p.apellido_materno AS apellido_materno_tutor "
+            + "t.nombre AS nombre_tutor, "
+            + "t.apellido_paterno AS apellido_paterno_tutor, "
+            + "t.apellido_materno AS apellido_materno_tutor "
             + "FROM estudiante e "
-            + "LEFT JOIN personal p ON e.id_personal = p.id_personal "
+            + "LEFT JOIN tutor t ON e.id_tutor = t.id_tutor "
             + "INNER JOIN residencia r ON e.id_estudiante = r.id_estudiante "
             + "INNER JOIN area_clinica ac ON r.id_area_clinica = ac.id_area_clinica "
             + "WHERE e.estado = 'activo' "
             + "AND ac.estado = 'activo' "
             + "AND ac.id_area_clinica = ?";
-    
+
     private static final String CONSULTAR_ESTUDIANTES_DISPONIBLES_PARA_TUTOR =
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
-            + "correo, telefono, genero, estado, id_usuario, id_personal "
+            + "correo, telefono, genero, estado, id_usuario, id_tutor "
             + "FROM estudiante "
-            + "WHERE estado = ? AND (id_personal IS NULL OR id_personal <> ?) "
+            + "WHERE estado = ? AND (id_tutor IS NULL OR id_tutor <> ?) "
             + "ORDER BY matricula, id_estudiante";
 
     private static final String ASIGNAR_TUTOR =
             "UPDATE estudiante e "
-            + "JOIN personal p ON p.id_personal = ? "
-            + "JOIN usuario u ON u.id_usuario = p.id_usuario "
-            + "JOIN rol r ON r.id_rol = u.id_rol "
-            + "SET e.id_personal = p.id_personal "
+            + "JOIN tutor t ON t.id_tutor = ? "
+            + "JOIN rol r ON r.id_rol = t.id_rol "
+            + "SET e.id_tutor = t.id_tutor "
             + "WHERE e.id_estudiante = ? AND e.estado = ? "
-            + "AND p.estado = ? AND r.nombre_rol = ? "
-            + "AND e.id_personal <=> ? "
-            + "AND (e.id_personal IS NULL OR e.id_personal <> p.id_personal)";
-    
+            + "AND t.estado = ? AND r.nombre_rol = ? "
+            + "AND e.id_tutor <=> ? "
+            + "AND (e.id_tutor IS NULL OR e.id_tutor <> t.id_tutor)";
+
     private static final String CONSULTAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO =
             "SELECT e.id_estudiante, e.nombre, e.apellido_paterno, e.apellido_materno, "
-            + "e.matricula, e.correo, e.telefono, e.genero, e.estado, e.id_usuario, e.id_personal "
+            + "e.matricula, e.correo, e.telefono, e.genero, e.estado, e.id_usuario, e.id_tutor "
             + "FROM estudiante e "
             + "WHERE e.estado = ? AND NOT EXISTS ("
             + "SELECT 1 FROM inscripcion i "
@@ -163,24 +162,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
                     return Optional.empty();
                 }
 
-                Integer idPersonal = resultado.getInt("id_personal");
-                if (resultado.wasNull()) {
-                    idPersonal = null;
-                }
-
-                return Optional.of(new Estudiante(
-                        resultado.getInt("id_estudiante"),
-                        resultado.getString("nombre"),
-                        resultado.getString("apellido_paterno"),
-                        resultado.getString("apellido_materno"),
-                        resultado.getString("matricula"),
-                        resultado.getString("correo"),
-                        resultado.getString("telefono"),
-                        resultado.getString("genero"),
-                        Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
-                        resultado.getInt("id_usuario"),
-                        idPersonal
-                ));
+                return Optional.of(convertirEstudiante(resultado));
             }
         } catch (SQLException excepcionSQL) {
             REGISTRADOR.log(Level.SEVERE, "Error al consultar el estudiante por ID",
@@ -201,24 +183,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
 
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
-                    Integer idPersonal = resultado.getInt("id_personal");
-                    if (resultado.wasNull()) {
-                        idPersonal = null;
-                    }
-
-                    estudiantes.add(new Estudiante(
-                            resultado.getInt("id_estudiante"),
-                            resultado.getString("nombre"),
-                            resultado.getString("apellido_paterno"),
-                            resultado.getString("apellido_materno"),
-                            resultado.getString("matricula"),
-                            resultado.getString("correo"),
-                            resultado.getString("telefono"),
-                            resultado.getString("genero"),
-                            Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
-                            resultado.getInt("id_usuario"),
-                            idPersonal
-                    ));
+                    estudiantes.add(convertirEstudiante(resultado));
                 }
             }
             return estudiantes;
@@ -244,24 +209,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
 
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
-                    Integer idPersonal = resultado.getInt("id_personal");
-                    if (resultado.wasNull()) {
-                        idPersonal = null;
-                    }
-
-                    estudiantes.add(new Estudiante(
-                            resultado.getInt("id_estudiante"),
-                            resultado.getString("nombre"),
-                            resultado.getString("apellido_paterno"),
-                            resultado.getString("apellido_materno"),
-                            resultado.getString("matricula"),
-                            resultado.getString("correo"),
-                            resultado.getString("telefono"),
-                            resultado.getString("genero"),
-                            Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
-                            resultado.getInt("id_usuario"),
-                            idPersonal
-                    ));
+                    estudiantes.add(convertirEstudiante(resultado));
                 }
             }
             return estudiantes;
@@ -282,24 +230,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
                         conexion.prepareStatement(CONSULTAR_ESTUDIANTES_SIN_AREA_CLINICA);
                 ResultSet resultado = sentencia.executeQuery()) {
             while (resultado.next()) {
-                Integer idPersonal = resultado.getInt("id_personal");
-                if (resultado.wasNull()) {
-                    idPersonal = null;
-                }
-
-                estudiantes.add(new Estudiante(
-                        resultado.getInt("id_estudiante"),
-                        resultado.getString("nombre"),
-                        resultado.getString("apellido_paterno"),
-                        resultado.getString("apellido_materno"),
-                        resultado.getString("matricula"),
-                        resultado.getString("correo"),
-                        resultado.getString("telefono"),
-                        resultado.getString("genero"),
-                        Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
-                        resultado.getInt("id_usuario"),
-                        idPersonal
-                ));
+                estudiantes.add(convertirEstudiante(resultado));
             }
             return estudiantes;
         } catch (SQLException excepcionSQL) {
@@ -414,15 +345,14 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
     }
-    
-    
+
     @Override
     public List<EstudianteDTO> consultarEstudiantes() throws RuntimeException {
         List<EstudianteDTO> estudiantes = new ArrayList<>();
 
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentenciaConsultarEstudiantes =
-                conexion.prepareStatement(CONSULTAR_ESTUDIANTES);
+                        conexion.prepareStatement(CONSULTAR_ESTUDIANTES);
                 ResultSet resultado = sentenciaConsultarEstudiantes.executeQuery()) {
 
             while (resultado.next()) {
@@ -449,7 +379,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
                     excepcionSQL);
         }
     }
-    
+
     @Override
     public List<AreaClinica> obtenerAreasClinicasDisponiblesParaFiltro()
             throws RuntimeException {
@@ -457,8 +387,8 @@ public class EstudianteDAO implements IEstudianteRepositorio {
 
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentenciaConsultarAreas =
-                conexion.prepareStatement(
-                        CONSULTAR_AREAS_CLINICAS_DISPONIBLES_PARA_FILTRO);
+                        conexion.prepareStatement(
+                                CONSULTAR_AREAS_CLINICAS_DISPONIBLES_PARA_FILTRO);
                 ResultSet resultado = sentenciaConsultarAreas.executeQuery()) {
 
             while (resultado.next()) {
@@ -479,15 +409,15 @@ public class EstudianteDAO implements IEstudianteRepositorio {
                     excepcionSQL);
         }
     }
-    
+
     @Override
     public List<EstudianteDTO> consultarEstudiantesPorAreaClinica(int idAreaClinica)
             throws RuntimeException {
         List<EstudianteDTO> estudiantes = new ArrayList<>();
 
         try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentenciaConsultarEstudiantes
-                = conexion.prepareStatement(CONSULTAR_ESTUDIANTES_POR_AREA_CLINICA)) {
+                PreparedStatement sentenciaConsultarEstudiantes =
+                        conexion.prepareStatement(CONSULTAR_ESTUDIANTES_POR_AREA_CLINICA)) {
 
             sentenciaConsultarEstudiantes.setInt(1, idAreaClinica);
 
@@ -520,16 +450,16 @@ public class EstudianteDAO implements IEstudianteRepositorio {
         }
     }
 
-
     @Override
-    public List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idPersonal)
+    public List<Estudiante> obtenerEstudiantesDisponiblesParaTutor(int idTutor)
             throws RuntimeException {
         List<Estudiante> estudiantes = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(
                         CONSULTAR_ESTUDIANTES_DISPONIBLES_PARA_TUTOR)) {
             sentencia.setString(1, Estado.ACTIVO.getValorBaseDatos());
-            sentencia.setInt(2, idPersonal);
+            sentencia.setInt(2, idTutor);
 
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
@@ -545,14 +475,14 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     }
 
     @Override
-    public void asignarTutor(int idPersonal, Map<Integer, Integer> tutoresAnteriores)
+    public void asignarTutor(int idTutor, Map<Integer, Integer> tutoresAnteriores)
             throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             conexion.setAutoCommit(false);
 
             try {
                 try (PreparedStatement sentencia = conexion.prepareStatement(ASIGNAR_TUTOR)) {
-                    sentencia.setInt(1, idPersonal);
+                    sentencia.setInt(1, idTutor);
                     sentencia.setString(3, Estado.ACTIVO.getValorBaseDatos());
                     sentencia.setString(4, Estado.ACTIVO.getValorBaseDatos());
                     sentencia.setString(5, Rol.NOMBRE_TUTOR);
@@ -561,11 +491,12 @@ public class EstudianteDAO implements IEstudianteRepositorio {
                         int idEstudiante = estudiante.getKey();
                         sentencia.setInt(2, idEstudiante);
                         sentencia.setObject(6, estudiante.getValue(), Types.INTEGER);
+
                         int filasAfectadas = sentencia.executeUpdate();
                         if (filasAfectadas != 1) {
                             throw new IllegalStateException(
-                                    "El tutor o el estudiante con ID " + idEstudiante
-                                    + " ya no está disponible para la asignación.");
+                                    "No se pudo asignar el estudiante con ID " + idEstudiante
+                                    + " al tutor con ID " + idTutor + ".");
                         }
                     }
                 }
@@ -581,7 +512,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             }
         } catch (SQLException excepcionSQL) {
             REGISTRADOR.log(Level.SEVERE, "Error al asignar estudiantes a un tutor", excepcionSQL);
-            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
+            throw new RuntimeException("No fue posible guardar la asignación.", excepcionSQL);
         }
     }
 
@@ -604,6 +535,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
                 + (aplicarFiltro ? FILTRAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO : "")
                 + ORDENAR_ESTUDIANTES_DISPONIBLES_PARA_CURSO;
         List<Estudiante> estudiantes = new ArrayList<>();
+
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
             sentencia.setString(1, Estado.ACTIVO.getValorBaseDatos());
@@ -627,10 +559,11 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     }
 
     private Estudiante convertirEstudiante(ResultSet resultado) throws SQLException {
-        Integer idPersonal = resultado.getInt("id_personal");
+        Integer idTutor = resultado.getInt("id_tutor");
         if (resultado.wasNull()) {
-            idPersonal = null;
+            idTutor = null;
         }
+
         return new Estudiante(
                 resultado.getInt("id_estudiante"),
                 resultado.getString("nombre"),
@@ -642,7 +575,7 @@ public class EstudianteDAO implements IEstudianteRepositorio {
                 resultado.getString("genero"),
                 Estado.obtenerPorValorBaseDatos(resultado.getString("estado")),
                 resultado.getInt("id_usuario"),
-                idPersonal
+                idTutor
         );
     }
 }

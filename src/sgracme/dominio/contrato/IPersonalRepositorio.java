@@ -20,8 +20,6 @@ public interface IPersonalRepositorio {
 
     int actualizarPersonal(PersonalDTO personalDTO) throws SQLException;
 
-    boolean hasTutoradosAsignados(int idPersonal) throws SQLException;
-
     int inactivarPersonal(int idPersonal) throws SQLException;
 
     List<PersonalDTO> consultarPersonal() throws RuntimeException;

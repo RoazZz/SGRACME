@@ -2,31 +2,42 @@
 
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.text.Font?>
 
 <AnchorPane id="AnchorPane" prefHeight="470.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLHorarioGeneralControlador">
    <children>
-      <Label alignment="CENTER" layoutX="40.0" layoutY="20.0" prefHeight="32.0" prefWidth="620.0" text="Horario general">
+      <Label alignment="CENTER" layoutX="20.0" layoutY="16.0" prefHeight="32.0" prefWidth="660.0" text="Horario general">
          <font>
             <Font size="24.0" />
          </font>
       </Label>
-      <Label fx:id="lblEstudiante" layoutX="40.0" layoutY="70.0" prefHeight="20.0" prefWidth="400.0" text="Estudiante" />
-      <Label fx:id="lblMatricula" layoutX="460.0" layoutY="70.0" prefHeight="20.0" prefWidth="200.0" text="Matrícula" />
+      <Label layoutX="20.0" layoutY="54.0" prefHeight="18.0" prefWidth="160.0" text="Dentro de residencia" />
+      <Label layoutX="190.0" layoutY="54.0" prefHeight="18.0" prefWidth="160.0" text="Fuera de residencia" />
 
-      <TableView fx:id="tvHorario" layoutX="40.0" layoutY="110.0" prefHeight="280.0" prefWidth="620.0">
-        <columns>
-          <TableColumn fx:id="colDia" prefWidth="110.0" text="Día" />
-          <TableColumn fx:id="colHoraInicio" prefWidth="100.0" text="Hora inicio" />
-          <TableColumn fx:id="colHoraFin" prefWidth="100.0" text="Hora fin" />
-          <TableColumn fx:id="colTipo" prefWidth="90.0" text="Tipo" />
-          <TableColumn fx:id="colActividad" prefWidth="218.0" text="Actividad" />
-        </columns>
-      </TableView>
+      <Label fx:id="lblEstudiante" layoutX="20.0" layoutY="88.0" prefHeight="20.0" prefWidth="420.0" text="Estudiante" />
+      <Label fx:id="lblMatricula" layoutX="460.0" layoutY="88.0" prefHeight="20.0" prefWidth="220.0" text="Matrícula" />
 
-      <Button fx:id="btnRegresar" layoutX="530.0" layoutY="410.0" mnemonicParsing="false" onAction="#regresar" prefHeight="32.0" prefWidth="120.0" text="Regresar" />
+      <ScrollPane fitToWidth="true" layoutX="20.0" layoutY="116.0" prefHeight="276.0" prefWidth="660.0">
+         <content>
+            <GridPane fx:id="gpHorario" gridLinesVisible="true">
+               <columnConstraints>
+                  <ColumnConstraints percentWidth="10.0" />
+                  <ColumnConstraints percentWidth="12.85" />
+                  <ColumnConstraints percentWidth="12.85" />
+                  <ColumnConstraints percentWidth="12.85" />
+                  <ColumnConstraints percentWidth="12.85" />
+                  <ColumnConstraints percentWidth="12.85" />
+                  <ColumnConstraints percentWidth="12.85" />
+                  <ColumnConstraints percentWidth="12.85" />
+               </columnConstraints>
+            </GridPane>
+         </content>
+      </ScrollPane>
+
+      <Button fx:id="btnRegresar" layoutX="560.0" layoutY="410.0" mnemonicParsing="false" onAction="#regresar" prefHeight="32.0" prefWidth="120.0" text="Regresar" />
    </children>
 </AnchorPane>

@@ -76,11 +76,14 @@ public class InscripcionDAO implements IInscripcionRepositorio {
 
     @Override
     public List<Inscripcion> obtenerInscripcionesPorEstudiante(int idEstudiante)
-            throws SQLException {
+            throws RuntimeException {
         String consulta = CONSULTAR_INSCRIPCIONES + " WHERE id_estudiante = ? "
                 + "ORDER BY fecha_inscripcion DESC, id_inscripcion DESC";
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             return consultarInscripciones(conexion, consulta, idEstudiante);
+        } catch (SQLException excepcion) {
+            throw errorAlmacenamiento("Error al consultar las inscripciones del estudiante.",
+                    excepcion);
         }
     }
 

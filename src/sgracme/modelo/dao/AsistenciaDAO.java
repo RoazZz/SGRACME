@@ -25,12 +25,13 @@ public class AsistenciaDAO implements IAsistenciaRepositorio {
     private static final Logger REGISTRADOR = Logger.getLogger(AsistenciaDAO.class.getName());
 
     private static final String CONSULTAR_ASISTENCIAS =
-            "SELECT id_asistencia, fecha, hora, tipo, id_estudiante "
+            "SELECT id_asistencia, fecha, hora, tipo, estado, id_estudiante "
             + "FROM asistencia WHERE id_estudiante = ? AND fecha = ? "
             + "ORDER BY hora, id_asistencia";
 
     private static final String REGISTRAR_ASISTENCIA =
-            "INSERT INTO asistencia (fecha, hora, tipo, id_estudiante) VALUES (?, ?, ?, ?)";
+            "INSERT INTO asistencia (fecha, hora, tipo, estado, id_estudiante) "
+            + "VALUES (?, ?, ?, ?, ?)";
 
     @Override
     public List<Asistencia> obtenerAsistenciasPorEstudianteYFecha(int idEstudiante,
@@ -49,6 +50,7 @@ public class AsistenciaDAO implements IAsistenciaRepositorio {
                             resultado.getObject("fecha", LocalDate.class),
                             resultado.getObject("hora", LocalTime.class),
                             resultado.getString("tipo"),
+                            resultado.getString("estado"),
                             resultado.getInt("id_estudiante")
                     ));
                 }
@@ -69,7 +71,8 @@ public class AsistenciaDAO implements IAsistenciaRepositorio {
             sentencia.setObject(1, asistencia.getFecha());
             sentencia.setObject(2, asistencia.getHora());
             sentencia.setString(3, asistencia.getTipo());
-            sentencia.setInt(4, asistencia.getIdEstudiante());
+            sentencia.setString(4, asistencia.getEstado());
+            sentencia.setInt(5, asistencia.getIdEstudiante());
 
             int filasAfectadas = sentencia.executeUpdate();
             if (filasAfectadas != 1) {

@@ -34,9 +34,10 @@ import sgracme.utilidad.Sesion;
  */
 public class ConstanciaDM {
 
-    private static final String PENDIENTE = "Pendiente";
-    private static final String VALIDADA = "Validada";
-    private static final String NO_VALIDADA = "No validada";
+    private static final String CONCLUIDO = "concluido";
+    private static final String PENDIENTE = "pendiente";
+    private static final String VALIDADA = "validada";
+    private static final String NO_VALIDADA = "no validada";
     private static final String COINCIDE = "Coincide";
     private static final String NO_COINCIDE = "No coincide";
     private static final String REGISTRO_INCOMPLETO = "Registro incompleto";
@@ -77,7 +78,9 @@ public class ConstanciaDM {
         obtenerCursoConcluido(idCurso);
         List<InscripcionEstudianteDTO> inscripciones = new ArrayList<>();
         for (Inscripcion inscripcion : inscripcionRepositorio.obtenerInscripcionesPorCurso(idCurso)) {
-            inscripciones.add(obtenerDatosInscripcion(inscripcion));
+            if (CONCLUIDO.equals(inscripcion.getEstado())) {
+                inscripciones.add(obtenerDatosInscripcion(inscripcion));
+            }
         }
         return inscripciones;
     }
@@ -90,6 +93,7 @@ public class ConstanciaDM {
     public boolean generarConstancia(int idInscripcion) throws RuntimeException {
         Inscripcion inscripcion = obtenerInscripcion(idInscripcion);
         obtenerCursoConcluido(inscripcion.getIdCurso());
+        verificarInscripcionConcluida(inscripcion);
 
         Optional<Constancia> existente =
                 constanciaRepositorio.obtenerConstanciaPorInscripcion(idInscripcion);
@@ -127,7 +131,13 @@ public class ConstanciaDM {
     public boolean validarConstancia(int idConstancia, boolean validada)
             throws RuntimeException {
         verificarCoordinador();
-        obtenerConstanciaPendiente(idConstancia);
+
+        Constancia constancia = obtenerConstanciaPendiente(idConstancia);
+        Inscripcion inscripcion = obtenerInscripcion(constancia.getIdInscripcion());
+
+        obtenerCursoConcluido(inscripcion.getIdCurso());
+        verificarInscripcionConcluida(inscripcion);
+
         String estadoValidacion = validada ? VALIDADA : NO_VALIDADA;
         return constanciaRepositorio.registrarValidacion(idConstancia, estadoValidacion);
     }
@@ -154,6 +164,7 @@ public class ConstanciaDM {
     private DetalleConstanciaDTO obtenerDetallePorInscripcion(int idInscripcion) {
         Inscripcion inscripcion = obtenerInscripcion(idInscripcion);
         Curso curso = obtenerCursoConcluido(inscripcion.getIdCurso());
+        verificarInscripcionConcluida(inscripcion);
         InscripcionEstudianteDTO datosInscripcion = obtenerDatosInscripcion(inscripcion);
         List<AsistenciaSesionDTO> sesiones = calcularCruceAsistencia(curso,
                 inscripcion.getIdEstudiante());
@@ -178,6 +189,12 @@ public class ConstanciaDM {
         }
         return inscripcionRepositorio.obtenerInscripcionPorId(idInscripcion).orElseThrow(
                 () -> new IllegalStateException("La inscripción seleccionada no existe."));
+    }
+
+    private void verificarInscripcionConcluida(Inscripcion inscripcion) {
+        if (!CONCLUIDO.equals(inscripcion.getEstado())) {
+            throw new IllegalStateException("La inscripción seleccionada no ha concluido.");
+        }
     }
 
     private InscripcionEstudianteDTO obtenerDatosInscripcion(Inscripcion inscripcion) {

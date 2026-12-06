@@ -19,6 +19,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IEstudianteRepositorio;
 import sgracme.dominio.enumeracion.Estado;
@@ -39,7 +40,6 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLBusquedaEstudianteControlador.class.getName());
 
-    private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
     private static final String VISTA_REGISTRO_ESTUDIANTE =
             "/sgracme/gui/vista/FXMLRegistroEstudiante.fxml";
     private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
@@ -98,6 +98,10 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
 
     @FXML
     private void buscar(ActionEvent evento) {
+        cargarEstudiantes();
+    }
+
+    private void cargarEstudiantes() {
         try {
             List<Estudiante> estudiantes =
                     estudianteDAO.buscarEstudiantesPorMatricula(tfMatricula.getText().trim());
@@ -123,14 +127,13 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
         }
 
         try {
-            FXMLLoader cargador = new FXMLLoader(getClass().getResource(VISTA_REGISTRO_ESTUDIANTE));
+            FXMLLoader cargador =
+                    new FXMLLoader(getClass().getResource(VISTA_REGISTRO_ESTUDIANTE));
             Parent vista = cargador.load();
             FXMLRegistroEstudianteControlador controlador = cargador.getController();
             controlador.inicializarValores(seleccionado);
-
-            Stage escenario = (Stage) btnEditar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_EDICION);
+            abrirVentana(vista, TITULO_EDICION);
+            cargarEstudiantes();
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la edición de estudiante.",
                     excepcion);
@@ -154,10 +157,7 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
             Parent vista = cargador.load();
             FXMLRegistroAsistenciaExtemporaneaControlador controlador = cargador.getController();
             controlador.inicializarValores(seleccionado);
-
-            Stage escenario = (Stage) btnEditar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_ASISTENCIA_EXTEMPORANEA);
+            abrirVentana(vista, TITULO_ASISTENCIA_EXTEMPORANEA);
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la asistencia extemporánea.",
                     excepcion);
@@ -166,17 +166,17 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
         }
     }
 
+    private void abrirVentana(Parent vista, String titulo) {
+        Stage escenario = new Stage();
+        escenario.setScene(new Scene(vista));
+        escenario.initModality(Modality.APPLICATION_MODAL);
+        escenario.setTitle(titulo);
+        escenario.showAndWait();
+    }
+
     @FXML
     private void regresar(ActionEvent evento) {
-        try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_MENU_PRINCIPAL));
-            Stage escenario = (Stage) btnEditar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_MENU_PRINCIPAL);
-        } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el menú principal.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
-                    Alert.AlertType.ERROR);
-        }
+        Stage escenario = (Stage) btnEditar.getScene().getWindow();
+        escenario.close();
     }
 }

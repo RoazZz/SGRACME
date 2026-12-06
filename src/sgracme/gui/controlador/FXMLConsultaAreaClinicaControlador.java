@@ -37,8 +37,6 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLConsultaAreaClinicaControlador.class.getName());
 
-    private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
-    private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
     private static final String VISTA_ASIGNACION_AREA_CLINICA =
             "/sgracme/gui/vista/FXMLAsignacionAreaClinica.fxml";
     private static final String TITULO_ASIGNACION = "SGRACME - Asignar estudiantes";
@@ -122,18 +120,14 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
         }
     }
 
-    @FXML
+        @FXML
     private void regresar(ActionEvent evento) {
-        try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_MENU_PRINCIPAL));
-            Stage escenario = (Stage) btnRegresar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_MENU_PRINCIPAL);
-        } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el menú principal.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
-                    Alert.AlertType.ERROR);
-        }
+        cerrarVentana();
+    }
+
+    private void cerrarVentana() {
+        Stage escenario = (Stage) btnRegresar.getScene().getWindow();
+        escenario.close();
     }
 
     private void cargarAreasClinicas() {

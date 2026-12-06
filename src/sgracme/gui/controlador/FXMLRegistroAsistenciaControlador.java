@@ -94,8 +94,8 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
     private final IAsistenciaRepositorio asistenciaDAO = new AsistenciaDAO();
 
     private final List<HorarioGuardia> horariosDeHoy = new ArrayList<>();
-    private String tipoPorRegistrar;
-
+    private String estadoPorRegistrar;
+    
     @Override
     public void initialize(URL url, ResourceBundle recursos) {
         mostrarDatosDelEstudiante();
@@ -122,28 +122,25 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
 
     @FXML
     private void regresar(ActionEvent evento) {
-        try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_MENU_PRINCIPAL));
-            Stage escenario = (Stage) btnRegistrar.getScene().getWindow();
-            escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_MENU_PRINCIPAL);
-        } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el menú principal.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
-                    Alert.AlertType.ERROR);
-        }
+        cerrarVentana();
+    }
+
+    private void cerrarVentana() {
+        Stage escenario = (Stage) btnRegistrar.getScene().getWindow();
+        escenario.close();
     }
 
     private void guardarAsistencia(LocalTime horaActual) {
         Asistencia asistencia = new Asistencia();
         asistencia.setFecha(LocalDate.now());
         asistencia.setHora(horaActual);
-        asistencia.setTipo(tipoPorRegistrar);
+        asistencia.setEstado(estadoPorRegistrar);
+        asistencia.setTipo(Asistencia.TIPO_NORMAL);
         asistencia.setIdEstudiante(Sesion.getUsuarioAutenticado().getIdEstudiante());
 
         try {
             asistenciaDAO.registrarAsistencia(asistencia);
-            String mensaje = Asistencia.TIPO_ENTRADA.equals(tipoPorRegistrar)
+            String mensaje = Asistencia.ESTADO_ENTRADA.equals(estadoPorRegistrar)
                     ? MENSAJE_ENTRADA_REGISTRADA
                     : MENSAJE_SALIDA_REGISTRADA;
             Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, mensaje,
@@ -243,19 +240,19 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
             }
 
             if (!hayEntrada) {
-                tipoPorRegistrar = Asistencia.TIPO_ENTRADA;
+                estadoPorRegistrar = Asistencia.ESTADO_ENTRADA;
                 btnRegistrar.setText(TEXTO_REGISTRAR_ENTRADA);
                 btnRegistrar.setDisable(false);
                 return;
             }
             if (!haySalida) {
-                tipoPorRegistrar = Asistencia.TIPO_SALIDA;
+                estadoPorRegistrar = Asistencia.ESTADO_SALIDA;
                 btnRegistrar.setText(TEXTO_REGISTRAR_SALIDA);
                 btnRegistrar.setDisable(false);
                 return;
             }
 
-            tipoPorRegistrar = null;
+            estadoPorRegistrar = null;
             btnRegistrar.setDisable(true);
             Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA, MENSAJE_ASISTENCIA_COMPLETA,
                     Alert.AlertType.INFORMATION);

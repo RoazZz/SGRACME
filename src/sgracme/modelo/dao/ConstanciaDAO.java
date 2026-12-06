@@ -19,7 +19,7 @@ import sgracme.modelo.ConexionBD;
  */
 public class ConstanciaDAO implements IConstanciaRepositorio {
 
-    private static final String PENDIENTE = "Pendiente";
+    private static final String PENDIENTE = "pendiente";
 
     private static final String CONSULTAR_POR_INSCRIPCION =
             "SELECT id_constancia, estado_validacion, id_inscripcion "

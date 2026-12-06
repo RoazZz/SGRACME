@@ -27,6 +27,7 @@ import sgracme.dominio.pojo.HorarioGuardia;
 import sgracme.dominio.pojo.SesionUsuario;
 import sgracme.modelo.dao.AsistenciaDAO;
 import sgracme.modelo.dao.GuardiaDAO;
+import sgracme.utilidad.FechaHoraSistema;
 import sgracme.utilidad.Sesion;
 import sgracme.utilidad.Utilidades;
 
@@ -98,7 +99,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
 
     @FXML
     private void registrar(ActionEvent evento) {
-        LocalTime horaActual = LocalTime.now();
+        LocalTime horaActual = FechaHoraSistema.horaActual();
         if (estaDentroDeAlgunHorario(horaActual)) {
             guardarAsistencia(horaActual);
             return;
@@ -124,7 +125,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
 
     private void guardarAsistencia(LocalTime horaActual) {
         Asistencia asistencia = new Asistencia();
-        asistencia.setFecha(LocalDate.now());
+        asistencia.setFecha(FechaHoraSistema.hoy());
         asistencia.setHora(horaActual);
         asistencia.setEstado(estadoPorRegistrar);
         asistencia.setTipo(Asistencia.TIPO_NORMAL);
@@ -148,14 +149,15 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
         if (usuario != null) {
             lblNombreEstudiante.setText(usuario.getNombreCompleto());
         }
-        lblFecha.setText(LocalDate.now().format(FORMATO_FECHA));
-        lblHora.setText(LocalTime.now().format(FORMATO_HORA));
+        lblFecha.setText(FechaHoraSistema.hoy().format(FORMATO_FECHA));
+        lblHora.setText(FechaHoraSistema.horaActual().format(FORMATO_HORA));
     }
 
     private void iniciarReloj() {
         Timeline reloj = new Timeline(
                 new KeyFrame(Duration.seconds(SEGUNDOS_ENTRE_ACTUALIZACIONES),
-                        eventoDelReloj -> lblHora.setText(LocalTime.now().format(FORMATO_HORA))));
+                        eventoDelReloj -> 
+                                lblHora.setText(LocalTime.now().format(FORMATO_HORA))));
         reloj.setCycleCount(Timeline.INDEFINITE);
         reloj.play();
     }
@@ -215,7 +217,7 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
 
     private DiaSemana obtenerDiaDeHoy() {
         // DayOfWeek numera de 1 a 7 empezando en lunes, el mismo orden que DiaSemana.
-        int numeroDelDia = LocalDate.now().getDayOfWeek().getValue();
+        int numeroDelDia = FechaHoraSistema.hoy().getDayOfWeek().getValue();
         return DiaSemana.values()[numeroDelDia - 1];
     }
 
@@ -223,7 +225,8 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
         try {
             List<Asistencia> asistenciasDeHoy =
                     asistenciaDAO.obtenerAsistenciasPorEstudianteYFecha(
-                            Sesion.getUsuarioAutenticado().getIdEstudiante(), LocalDate.now());
+                            Sesion.getUsuarioAutenticado().getIdEstudiante(),
+                            FechaHoraSistema.hoy());
             boolean hayEntrada = false;
             boolean haySalida = false;
             for (Asistencia asistencia : asistenciasDeHoy) {

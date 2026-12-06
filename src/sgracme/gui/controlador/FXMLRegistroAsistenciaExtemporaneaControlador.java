@@ -27,6 +27,7 @@ import sgracme.dominio.ResidenciaDM;
 import sgracme.dominio.pojo.Asistencia;
 import sgracme.dominio.pojo.Estudiante;
 import sgracme.dominio.pojo.HorarioResidencia;
+import sgracme.utilidad.FechaHoraSistema;
 import sgracme.utilidad.Utilidades;
 
 /**
@@ -94,8 +95,7 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
     private void cargarResidencia() {
         try {
             List<HorarioResidencia> horarios = residenciaDM.obtenerHorariosDeResidenciaVigente(
-                    estudiante.getIdEstudiante(), LocalDate.now());
-
+                    estudiante.getIdEstudiante(), FechaHoraSistema.hoy());
             if (horarios.isEmpty()) {
                 lblResidencia.setText("El estudiante no tiene una residencia vigente con "
                         + "horario registrado.");
@@ -134,7 +134,7 @@ public class FXMLRegistroAsistenciaExtemporaneaControlador implements Initializa
             return;
         }
 
-        if (LocalDateTime.of(fecha, hora).isAfter(LocalDateTime.now())) {
+        if (LocalDateTime.of(fecha, hora).isAfter(FechaHoraSistema.momentoActual())) {
             lblErrorFecha.setText("No es posible registrar una asistencia con fecha u hora "
                     + "posterior a la actual");
             lblErrorHora.setText("No es posible registrar una asistencia con fecha u hora "

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox alignment="CENTER" prefHeight="300.0" prefWidth="600.0"
+      spacing="12.0" xmlns="http://javafx.com/javafx/8"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="sgracme.gui.controlador.FXMLMenuConstanciasControlador">
+
+    <padding>
+        <Insets top="24.0" bottom="24.0" left="24.0" right="24.0"/>
+    </padding>
+
+    <children>
+        <Label text="Menú de constancias">
+            <font>
+                <Font size="22.0"/>
+            </font>
+        </Label>
+
+        <Label text="Selecciona una opción"/>
+
+        <Button fx:id="btnGenerarConstancia"
+                text="Generar constancia"
+                prefWidth="240.0" prefHeight="32.0"
+                onAction="#generarConstancia"/>
+
+        <Button fx:id="btnValidarConstancias"
+                text="Validar constancias"
+                prefWidth="240.0" prefHeight="32.0"
+                onAction="#validarConstancias"/>
+
+        <Button fx:id="btnRegresar"
+                text="Regresar"
+                prefWidth="150.0" prefHeight="32.0"
+                onAction="#regresar">
+            <VBox.margin>
+                <Insets top="12.0"/>
+            </VBox.margin>
+        </Button>
+    </children>
+</VBox>

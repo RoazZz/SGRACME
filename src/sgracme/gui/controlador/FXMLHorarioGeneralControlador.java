@@ -210,8 +210,7 @@ public class FXMLHorarioGeneralControlador implements Initializable {
     private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
         Utilidades.mostrarAlertaSimple(TITULO_ERROR,
-                "No se pudo completar la acción. Error al intentar conectar con la base de "
-                + "datos. Por favor, inténtelo más tarde.",
-                Alert.AlertType.ERROR);
+                "Error al intentar conectar con la base de datos. Por favor, inténtelo "
+                + "más tarde.", Alert.AlertType.ERROR);
     }
 }

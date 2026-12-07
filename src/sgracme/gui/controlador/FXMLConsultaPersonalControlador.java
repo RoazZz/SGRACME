@@ -185,7 +185,9 @@ public class FXMLConsultaPersonalControlador implements Initializable {
 
             Parent vista = cargador.load();
             FXMLAsignacionTutorControlador controlador = cargador.getController();
-            controlador.inicializarValores(seleccionado.getIdTutor());
+            if (!controlador.inicializarValores(seleccionado.getIdTutor())) {
+                return;
+            }
 
             Stage escenario = new Stage();
             escenario.initOwner(btnAsignarEstudiantes.getScene().getWindow());

@@ -74,7 +74,7 @@ public class FXMLMenuConsultasControlador implements Initializable {
 
     @FXML
     private void consultarEstudiantes(ActionEvent evento) {
-        abrirVentana("FXMLBusquedaEstudiante.fxml",
+        abrirVentana("FXMLConsultaEstudiante.fxml",
                 "SGRACME - Consultar estudiantes");
     }
 

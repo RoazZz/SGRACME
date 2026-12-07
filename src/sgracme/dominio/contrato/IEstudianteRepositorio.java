@@ -22,7 +22,7 @@ public interface IEstudianteRepositorio {
 
     List<Estudiante> obtenerEstudiantesDuplicados(Estudiante estudiante) throws RuntimeException;
 
-    boolean existeNombreUsuario(String nombreUsuario, int idUsuario) throws RuntimeException;
+    boolean existeNombreUsuario(String nombreUsuario) throws RuntimeException;
 
     Optional<Usuario> obtenerCuentaDelEstudiante(int idUsuario) throws RuntimeException;
     
@@ -30,7 +30,7 @@ public interface IEstudianteRepositorio {
 
     int registrarEstudiante(Estudiante estudiante, Usuario usuario) throws RuntimeException;
 
-    boolean editarEstudiante(Estudiante estudiante, Usuario usuario)
+    boolean editarEstudiante(Estudiante estudiante, String contraseniaCifrada)
             throws RuntimeException;
     
     boolean inactivarEstudiante(int idEstudiante) throws RuntimeException;

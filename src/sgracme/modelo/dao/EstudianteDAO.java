@@ -36,6 +36,9 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             + "correo, telefono, genero, estado, id_usuario, id_tutor "
             + "FROM estudiante "
             + "WHERE id_estudiante = ?";
+    
+    private static final String CONSULTAR_NOMBRE_USUARIO_DUPLICADO
+            = "SELECT 1 FROM usuario WHERE nombre_usuario = ? LIMIT 1";
 
     private static final String BUSCAR_ESTUDIANTES_POR_MATRICULA =
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
@@ -61,19 +64,13 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             + "SELECT 1 FROM residencia "
             + "WHERE residencia.id_estudiante = estudiante.id_estudiante) "
             + "ORDER BY matricula, id_estudiante";
-    
-    private static final String CONSULTAR_NOMBRE_USUARIO_DUPLICADO
-            = "SELECT 1 FROM usuario WHERE nombre_usuario = ? AND id_usuario <> ? LIMIT 1";
 
     private static final String CONSULTAR_CUENTA_DEL_ESTUDIANTE
             = "SELECT id_usuario, nombre_usuario, contrasenia, id_rol "
             + "FROM usuario WHERE id_usuario = ?";
 
-    private static final String EDITAR_USUARIO
-            = "UPDATE usuario SET nombre_usuario = ? WHERE id_usuario = ?";
-
-    private static final String EDITAR_USUARIO_CON_CONTRASENIA
-            = "UPDATE usuario SET nombre_usuario = ?, contrasenia = ? WHERE id_usuario = ?";
+    private static final String EDITAR_CONTRASENIA
+            = "UPDATE usuario SET contrasenia = ? WHERE id_usuario = ?";
     
     private static final String EDITAR_ESTUDIANTE =
             "UPDATE estudiante "
@@ -329,12 +326,10 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     }
 
     @Override
-    public boolean existeNombreUsuario(String nombreUsuario, int idUsuario)
-            throws RuntimeException {
+    public boolean existeNombreUsuario(String nombreUsuario) throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentencia
                 = conexion.prepareStatement(CONSULTAR_NOMBRE_USUARIO_DUPLICADO)) {
             sentencia.setString(1, nombreUsuario);
-            sentencia.setInt(2, idUsuario);
 
             try (ResultSet resultado = sentencia.executeQuery()) {
                 return resultado.next();
@@ -370,15 +365,17 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     }
 
     @Override
-    public boolean editarEstudiante(Estudiante estudiante, Usuario usuario)
+    public boolean editarEstudiante(Estudiante estudiante, String contraseniaCifrada)
             throws RuntimeException {
         try (Connection conexion = ConexionBD.obtenerConexion()) {
             conexion.setAutoCommit(false);
 
             try {
-                boolean seActualizo = editarDatosDelEstudiante(conexion, estudiante)
-                        && editarCuentaDelEstudiante(conexion, estudiante.getIdUsuario(),
-                                usuario);
+                boolean seActualizo = editarDatosDelEstudiante(conexion, estudiante);
+                if (seActualizo && contraseniaCifrada != null) {
+                    seActualizo = editarContraseniaDelEstudiante(conexion,
+                            estudiante.getIdUsuario(), contraseniaCifrada);
+                }
                 if (!seActualizo) {
                     conexion.rollback();
                     return false;
@@ -412,21 +409,11 @@ public class EstudianteDAO implements IEstudianteRepositorio {
         }
     }
 
-    private boolean editarCuentaDelEstudiante(Connection conexion, int idUsuario,
-            Usuario usuario) throws SQLException {
-        boolean cambiaLaContrasenia = usuario.getContrasenia() != null;
-        String consulta = cambiaLaContrasenia
-                ? EDITAR_USUARIO_CON_CONTRASENIA
-                : EDITAR_USUARIO;
-
-        try (PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
-            sentencia.setString(1, usuario.getNombreUsuario());
-            if (cambiaLaContrasenia) {
-                sentencia.setString(2, usuario.getContrasenia());
-                sentencia.setInt(3, idUsuario);
-            } else {
-                sentencia.setInt(2, idUsuario);
-            }
+    private boolean editarContraseniaDelEstudiante(Connection conexion, int idUsuario,
+            String contraseniaCifrada) throws SQLException {
+        try (PreparedStatement sentencia = conexion.prepareStatement(EDITAR_CONTRASENIA)) {
+            sentencia.setString(1, contraseniaCifrada);
+            sentencia.setInt(2, idUsuario);
             return sentencia.executeUpdate() == 1;
         }
     }

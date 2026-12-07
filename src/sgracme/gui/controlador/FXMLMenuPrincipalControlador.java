@@ -22,16 +22,18 @@ import sgracme.utilidad.Sesion;
 import sgracme.utilidad.Utilidades;
 
 /**
- * Controla el menú principal: saluda al usuario que inició sesión, muestra su rol
- * y le permite cerrar la sesión.
+ * Controla el menú principal, mostrando las opciones disponibles
+ * según el rol del usuario autenticado y permitiendo cerrar sesión.
  *
  * @author Ignacio Calixto León
+ * @author Alejandro González Lara
  */
 public class FXMLMenuPrincipalControlador implements Initializable {
 
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLMenuPrincipalControlador.class.getName());
 
+    private static final String RUTA_VISTAS = "/sgracme/gui/vista/";
     private static final String FORMATO_BIENVENIDA = "Bienvenido, %s";
     private static final String FORMATO_ROL = "Rol: %s";
 
@@ -40,11 +42,13 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     @FXML
     private Label lblRol;
     @FXML
-    private Button btnRegistrarEstudiante;
+    private Button btnMenuRegistros;
     @FXML
-    private Button btnEditarEstudiante;
+    private Button btnMenuConsultas;
     @FXML
-    private Button btnConsultarAreasClinicas;
+    private Button btnMenuConstancias;
+    @FXML
+    private Button btnAsignarCalificaciones;
     @FXML
     private Button btnRegistrarAsistencia;
     @FXML
@@ -54,93 +58,148 @@ public class FXMLMenuPrincipalControlador implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle recursos) {
-        btnRegistrarEstudiante.setVisible(false);
-        btnEditarEstudiante.setVisible(false);
-        btnConsultarAreasClinicas.setVisible(false);
-        btnRegistrarAsistencia.setVisible(false);
-        btnConsultarHorario.setVisible(false);
-        if (!Sesion.hayUsuarioAutenticado()) {
-            return;
-        }
-
         SesionUsuario usuario = Sesion.getUsuarioAutenticado();
-        lblBienvenida.setText(String.format(FORMATO_BIENVENIDA, usuario.getNombreCompleto()));
-        lblRol.setText(String.format(FORMATO_ROL, usuario.getNombreRol()));
-        boolean esPersonalDeGestion = esCoordinadorOAdministrativo(usuario.getNombreRol());
-        btnRegistrarEstudiante.setVisible(esPersonalDeGestion);
-        btnEditarEstudiante.setVisible(esPersonalDeGestion);
-        btnConsultarAreasClinicas.setVisible(esPersonalDeGestion);
-        boolean esEstudiante = Rol.NOMBRE_ESTUDIANTE.equals(usuario.getNombreRol());
-        btnRegistrarAsistencia.setVisible(esEstudiante);
-        btnConsultarHorario.setVisible(esEstudiante);
+
+        boolean esPersonalDeGestion = esPersonalDeGestion();
+        boolean esEstudiante = esEstudiante();
+
+        mostrarBoton(btnMenuRegistros, esPersonalDeGestion);
+        mostrarBoton(btnMenuConsultas, esPersonalDeGestion);
+        mostrarBoton(btnMenuConstancias, esPersonalDeGestion);
+        mostrarBoton(btnAsignarCalificaciones, esPersonalDeGestion);
+
+        mostrarBoton(btnRegistrarAsistencia, esEstudiante);
+        mostrarBoton(btnConsultarHorario, esEstudiante);
+
+        if (usuario != null) {
+            lblBienvenida.setText(String.format(
+                    FORMATO_BIENVENIDA, usuario.getNombreCompleto()));
+
+            lblRol.setText(String.format(
+                    FORMATO_ROL, usuario.getNombreRol()));
+        }
+    }
+
+    private void mostrarBoton(Button boton, boolean visible) {
+        boton.setVisible(visible);
+        boton.setManaged(visible);
+    }
+
+    private boolean esPersonalDeGestion() {
+        SesionUsuario usuario = Sesion.getUsuarioAutenticado();
+
+        return usuario != null
+                && usuario.isActivo()
+                && (Rol.NOMBRE_COORDINADOR.equals(usuario.getNombreRol())
+                || Rol.NOMBRE_PERSONAL_ADMINISTRATIVO.equals(
+                        usuario.getNombreRol()));
+    }
+
+    private boolean esEstudiante() {
+        SesionUsuario usuario = Sesion.getUsuarioAutenticado();
+
+        return usuario != null
+                && usuario.isActivo()
+                && Rol.NOMBRE_ESTUDIANTE.equals(usuario.getNombreRol());
     }
 
     @FXML
-    private void registrarEstudiante(ActionEvent evento) {
-        abrirVentana("/sgracme/gui/vista/FXMLRegistroEstudiante.fxml",
-                "SGRACME - Registro de estudiante");
+    private void abrirMenuRegistros(ActionEvent evento) {
+        abrirVentana("FXMLMenuRegistros.fxml",
+                "SGRACME - Menú de registros", false);
     }
 
     @FXML
-    private void editarEstudiante(ActionEvent evento) {
-        abrirVentana("/sgracme/gui/vista/FXMLBusquedaEstudiante.fxml",
-                "SGRACME - Buscar estudiante");
+    private void abrirMenuConsultas(ActionEvent evento) {
+        abrirVentana("FXMLMenuConsultas.fxml",
+                "SGRACME - Menú de consultas", false);
     }
 
     @FXML
-    private void consultarAreasClinicas(ActionEvent evento) {
-        abrirVentana("/sgracme/gui/vista/FXMLConsultaAreaClinica.fxml",
-                "SGRACME - Áreas clínicas");
+    private void abrirMenuConstancias(ActionEvent evento) {
+        abrirVentana("FXMLMenuConstancias.fxml",
+                "SGRACME - Menú de constancias", false);
     }
 
     @FXML
     private void registrarAsistencia(ActionEvent evento) {
-        abrirVentana("/sgracme/gui/vista/FXMLRegistroAsistencia.fxml",
-                "SGRACME - Registro de asistencia");
+        abrirVentana("FXMLRegistroAsistencia.fxml",
+                "SGRACME - Registro de asistencia", true);
     }
 
     @FXML
     private void consultarHorario(ActionEvent evento) {
-        abrirVentana("/sgracme/gui/vista/FXMLHorarioGeneral.fxml",
-                "SGRACME - Horario general");
+        abrirVentana("FXMLHorarioGeneral.fxml",
+                "SGRACME - Horario general", true);
     }
 
-    private void abrirVentana(String rutaDeLaVista, String titulo) {
+    private void abrirVentana(String archivoFXML, String titulo,
+            boolean opcionDeEstudiante) {
+
+        boolean tienePermiso = opcionDeEstudiante
+                ? esEstudiante() : esPersonalDeGestion();
+
+        if (!tienePermiso) {
+            Utilidades.mostrarAlertaSimple("Acceso denegado",
+                    "No tienes permiso para realizar esta operación.",
+                    Alert.AlertType.WARNING);
+            return;
+        }
+
         try {
-            Parent vista = FXMLLoader.load(getClass().getResource(rutaDeLaVista));
+            URL recurso = getClass().getResource(
+                    RUTA_VISTAS + archivoFXML);
+
+            if (recurso == null) {
+                throw new IOException(
+                        "No se encontró la pantalla " + archivoFXML);
+            }
+
+            Parent vista = FXMLLoader.load(recurso);
+
             Stage escenario = new Stage();
-            escenario.setScene(new Scene(vista));
+            escenario.initOwner(btnCerrarSesion.getScene().getWindow());
             escenario.initModality(Modality.APPLICATION_MODAL);
             escenario.setTitle(titulo);
+            escenario.setScene(new Scene(vista));
             escenario.showAndWait();
-        } catch (IOException excepcionEntradaSalida) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo abrir la pantalla " + titulo,
-                    excepcionEntradaSalida);
+
+        } catch (IOException | RuntimeException excepcion) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "No se pudo abrir la pantalla " + titulo,
+                    excepcion);
+
             Utilidades.mostrarAlertaSimple("Error",
-                    "No se pudo abrir la pantalla. Por favor, inténtelo más tarde.",
+                    "No se pudo abrir la pantalla. "
+                    + "Por favor, inténtelo más tarde.",
                     Alert.AlertType.ERROR);
         }
-    }
-
-    private boolean esCoordinadorOAdministrativo(String nombreRol) {
-        return Rol.NOMBRE_COORDINADOR.equals(nombreRol)
-                || Rol.NOMBRE_PERSONAL_ADMINISTRATIVO.equals(nombreRol);
     }
 
     @FXML
     private void cerrarSesion(ActionEvent evento) {
         Sesion.cerrarSesion();
+
         try {
             Parent vista = FXMLLoader.load(
-                    getClass().getResource("/sgracme/gui/vista/FXMLInicioSesion.fxml"));
-            Stage escenario = (Stage) btnCerrarSesion.getScene().getWindow();
+                    getClass().getResource(
+                            RUTA_VISTAS + "FXMLInicioSesion.fxml"));
+
+            Stage escenario = (Stage) btnCerrarSesion
+                    .getScene().getWindow();
+
             escenario.setScene(new Scene(vista));
             escenario.setTitle("SGRACME - Inicio de sesión");
+
         } catch (IOException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el inicio de sesión.", excepcion);
+            REGISTRADOR.log(Level.SEVERE,
+                    "No se pudo cargar el inicio de sesión.",
+                    excepcion);
+
             Utilidades.mostrarAlertaSimple("Error",
-                    "No se pudo abrir la pantalla de inicio de sesión. Por favor, inténtelo "
-                    + "más tarde.", Alert.AlertType.ERROR);
+                    "No se pudo abrir la pantalla de inicio de sesión. "
+                    + "Por favor, inténtelo más tarde.",
+                    Alert.AlertType.ERROR);
         }
     }
 }

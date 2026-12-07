@@ -43,16 +43,19 @@ import sgracme.utilidad.Utilidades;
  */
 public class FXMLAsignacionAreaClinicaControlador implements Initializable {
 
-    private static final Logger REGISTRADOR =
-            Logger.getLogger(FXMLAsignacionAreaClinicaControlador.class.getName());
+    private static final Logger REGISTRADOR
+            = Logger.getLogger(FXMLAsignacionAreaClinicaControlador.class.getName());
 
     private static final String TITULO_ASIGNACION = "Asignar estudiantes";
+    private static final String MENSAJE_CAMPO_OBLIGATORIO = "Este campo es obligatorio";
+    private static final String MENSAJE_HORA_INCOMPLETA
+            = "Capture la hora completa con el formato HH:mm, por ejemplo 07:00";
 
     private static final String FORMATO_AREA_CLINICA = "Área clínica: %s";
     private static final String FORMATO_CUPO_DISPONIBLE = "Cupo disponible: %d";
 
-    private static final DateTimeFormatter FORMATO_HORA =
-            DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter FORMATO_HORA
+            = DateTimeFormatter.ofPattern("HH:mm");
 
     @FXML
     private Label lblAreaClinica;
@@ -66,6 +69,16 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     private TextField tfHoraEntrada;
     @FXML
     private TextField tfHoraSalida;
+    @FXML
+    private Label lblErrorFechaInicio;
+    @FXML
+    private Label lblErrorFechaFin;
+    @FXML
+    private Label lblErrorHoraEntrada;
+    @FXML
+    private Label lblErrorHoraSalida;
+    @FXML
+    private Label lblErrorDias;
     @FXML
     private CheckBox chkLunes;
     @FXML
@@ -106,6 +119,7 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
         colApellidoPaterno.setCellValueFactory(new PropertyValueFactory<>("apellidoPaterno"));
         colCorreo.setCellValueFactory(new PropertyValueFactory<>("correo"));
         tvEstudiantes.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        ocultarMensajesDeError();
     }
 
     public void inicializarValores(AreaClinica areaClinicaSeleccionada) {
@@ -117,6 +131,7 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
 
     @FXML
     private void asignar(ActionEvent evento) {
+        ocultarMensajesDeError();
         List<Estudiante> seleccionados = tvEstudiantes.getSelectionModel().getSelectedItems();
         if (seleccionados == null || seleccionados.isEmpty()) {
             Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
@@ -130,35 +145,9 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
         DiaSemana[] dias = {DiaSemana.LUNES, DiaSemana.MARTES, DiaSemana.MIERCOLES,
             DiaSemana.JUEVES, DiaSemana.VIERNES, DiaSemana.SABADO, DiaSemana.DOMINGO};
 
-        boolean hayDiaSeleccionado = false;
-        for (CheckBox casilla : casillas) {
-            hayDiaSeleccionado = hayDiaSeleccionado || casilla.isSelected();
-        }
-
-        String horaEntradaCapturada = tfHoraEntrada.getText().trim();
-        String horaSalidaCapturada = tfHoraSalida.getText().trim();
-        if (dpFechaInicio.getValue() == null || dpFechaFin.getValue() == null
-                || horaEntradaCapturada.isEmpty() || horaSalidaCapturada.isEmpty()
-                || !hayDiaSeleccionado) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
-                    "Todos los campos son obligatorios y debe seleccionar al menos un día.",
-                    Alert.AlertType.WARNING);
-            return;
-        }
-
-        LocalTime horaEntrada = leerHora(horaEntradaCapturada);
-        LocalTime horaSalida = leerHora(horaSalidaCapturada);
-        if (horaEntrada == null || horaSalida == null) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
-                    "La hora debe escribirse con el formato HH:mm, por ejemplo 07:00.",
-                    Alert.AlertType.WARNING);
-            return;
-        }
-        if (!dpFechaFin.getValue().isAfter(dpFechaInicio.getValue())
-                || !horaSalida.isAfter(horaEntrada)) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
-                    "La fecha de fin debe ser posterior a la fecha de inicio y la hora de "
-                    + "salida posterior a la hora de entrada.", Alert.AlertType.WARNING);
+        LocalTime horaEntrada = leerHora(tfHoraEntrada.getText().trim());
+        LocalTime horaSalida = leerHora(tfHoraSalida.getText().trim());
+        if (!sonDatosValidos(casillas, horaEntrada, horaSalida)) {
             return;
         }
         if (seleccionados.size() > cupoDisponible) {
@@ -201,6 +190,72 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
         }
     }
 
+    private boolean sonDatosValidos(CheckBox[] casillas, LocalTime horaEntrada,
+            LocalTime horaSalida) {
+        boolean hayErrores = marcarError(lblErrorFechaInicio,
+                dpFechaInicio.getValue() == null, MENSAJE_CAMPO_OBLIGATORIO);
+        hayErrores |= validarFechaFin();
+        hayErrores |= validarHoraEntrada(horaEntrada);
+        hayErrores |= validarHoraSalida(horaEntrada, horaSalida);
+        hayErrores |= marcarError(lblErrorDias, !hayDiaSeleccionado(casillas),
+                "Debe seleccionar al menos un día");
+        return !hayErrores;
+    }
+
+    private boolean validarFechaFin() {
+        if (dpFechaFin.getValue() == null) {
+            return marcarError(lblErrorFechaFin, true, MENSAJE_CAMPO_OBLIGATORIO);
+        }
+        return marcarError(lblErrorFechaFin,
+                dpFechaInicio.getValue() != null
+                && !dpFechaFin.getValue().isAfter(dpFechaInicio.getValue()),
+                "La fecha de fin debe ser posterior a la fecha de inicio");
+    }
+
+    private boolean validarHoraEntrada(LocalTime horaEntrada) {
+        if (tfHoraEntrada.getText().trim().isEmpty()) {
+            return marcarError(lblErrorHoraEntrada, true, MENSAJE_CAMPO_OBLIGATORIO);
+        }
+        return marcarError(lblErrorHoraEntrada, horaEntrada == null, MENSAJE_HORA_INCOMPLETA);
+    }
+
+    private boolean validarHoraSalida(LocalTime horaEntrada, LocalTime horaSalida) {
+        if (tfHoraSalida.getText().trim().isEmpty()) {
+            return marcarError(lblErrorHoraSalida, true, MENSAJE_CAMPO_OBLIGATORIO);
+        }
+        if (horaSalida == null) {
+            return marcarError(lblErrorHoraSalida, true, MENSAJE_HORA_INCOMPLETA);
+        }
+        return marcarError(lblErrorHoraSalida,
+                horaEntrada != null && !horaSalida.isAfter(horaEntrada),
+                "La hora de salida debe ser posterior a la hora de entrada");
+    }
+
+    private boolean hayDiaSeleccionado(CheckBox[] casillas) {
+        for (CheckBox casilla : casillas) {
+            if (casilla.isSelected()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean marcarError(Label etiqueta, boolean hayError, String mensaje) {
+        if (hayError) {
+            etiqueta.setText(mensaje);
+        }
+        etiqueta.setVisible(hayError);
+        return hayError;
+    }
+
+    private void ocultarMensajesDeError() {
+        lblErrorFechaInicio.setVisible(false);
+        lblErrorFechaFin.setVisible(false);
+        lblErrorHoraEntrada.setVisible(false);
+        lblErrorHoraSalida.setVisible(false);
+        lblErrorDias.setVisible(false);
+    }
+
     private void registrarResidencias(List<Estudiante> seleccionados, Residencia residencia,
             List<HorarioResidencia> horarios) {
         List<Integer> idsEstudiantes = new ArrayList<>();
@@ -224,8 +279,8 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
 
     private void cargarCupoDisponible() {
         try {
-            int asignados =
-                    residenciaDAO.contarEstudiantesPorAreaClinica(areaClinica.getIdAreaClinica());
+            int asignados
+                    = residenciaDAO.contarEstudiantesPorAreaClinica(areaClinica.getIdAreaClinica());
             cupoDisponible = areaClinica.getLimiteEstudiantes() - asignados;
             lblCupoDisponible.setText(String.format(FORMATO_CUPO_DISPONIBLE, cupoDisponible));
         } catch (RuntimeException excepcion) {
@@ -235,8 +290,8 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
 
     private void cargarEstudiantesDisponibles() {
         try {
-            List<Estudiante> disponibles =
-                    estudianteDAO.obtenerEstudiantesDisponiblesParaAreaClinica();
+            List<Estudiante> disponibles
+                    = estudianteDAO.obtenerEstudiantesDisponiblesParaAreaClinica();
             tvEstudiantes.setItems(FXCollections.observableArrayList(disponibles));
             if (disponibles.isEmpty()) {
                 Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
@@ -256,8 +311,7 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
         Utilidades.mostrarAlertaSimple("Error",
-                "No se pudo completar la acción. Error al intentar conectar con la base de "
-                + "datos. Por favor, inténtelo más tarde.",
-                Alert.AlertType.ERROR);
+                "Error al intentar conectar con la base de datos. Por favor, inténtelo "
+                + "más tarde.", Alert.AlertType.ERROR);
     }
 }

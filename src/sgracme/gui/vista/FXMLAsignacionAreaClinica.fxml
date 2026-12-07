@@ -10,49 +10,75 @@
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane id="AnchorPane" prefHeight="520.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLAsignacionAreaClinicaControlador">
-   <children>
-      <Label alignment="CENTER" layoutX="40.0" layoutY="20.0" prefHeight="32.0" prefWidth="620.0" text="Asignar estudiantes al área clínica">
-         <font>
-            <Font size="22.0" />
-         </font>
-      </Label>
-      <Label fx:id="lblAreaClinica" layoutX="40.0" layoutY="62.0" prefHeight="22.0" prefWidth="420.0" text="Área clínica">
-         <font>
-            <Font size="15.0" />
-         </font>
-      </Label>
-      <Label fx:id="lblCupoDisponible" alignment="CENTER_RIGHT" layoutX="460.0" layoutY="62.0" prefHeight="22.0" prefWidth="200.0" text="Cupo disponible" />
+<AnchorPane id="AnchorPane" prefHeight="560.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLAsignacionAreaClinicaControlador">
+    <children>
+        <Label alignment="CENTER" layoutX="40.0" layoutY="20.0" prefHeight="32.0" prefWidth="620.0" text="Asignar estudiantes al área clínica">
+            <font>
+                <Font size="22.0" />
+            </font>
+        </Label>
+        <Label fx:id="lblAreaClinica" layoutX="40.0" layoutY="62.0" prefHeight="22.0" prefWidth="420.0" text="Área clínica">
+            <font>
+                <Font size="15.0" />
+            </font>
+        </Label>
+        <Label fx:id="lblCupoDisponible" alignment="CENTER_RIGHT" layoutX="460.0" layoutY="62.0" prefHeight="22.0" prefWidth="200.0" text="Cupo disponible" />
 
-      <Label layoutX="40.0" layoutY="95.0" text="Fecha de inicio" />
-      <DatePicker fx:id="dpFechaInicio" layoutX="40.0" layoutY="115.0" prefHeight="30.0" prefWidth="200.0" />
-      <Label layoutX="260.0" layoutY="95.0" text="Fecha de fin" />
-      <DatePicker fx:id="dpFechaFin" layoutX="260.0" layoutY="115.0" prefHeight="30.0" prefWidth="200.0" />
-      <Label layoutX="480.0" layoutY="95.0" text="Hora de entrada" />
-      <TextField fx:id="tfHoraEntrada" layoutX="480.0" layoutY="115.0" prefHeight="30.0" prefWidth="85.0" promptText="07:00" />
-      <Label layoutX="575.0" layoutY="95.0" text="Hora de salida" />
-      <TextField fx:id="tfHoraSalida" layoutX="575.0" layoutY="115.0" prefHeight="30.0" prefWidth="85.0" promptText="15:00" />
+        <Label layoutX="40.0" layoutY="95.0" text="Fecha de inicio" />
+        <DatePicker fx:id="dpFechaInicio" layoutX="40.0" layoutY="115.0" prefHeight="30.0" prefWidth="280.0" />
+        <Label fx:id="lblErrorFechaInicio" layoutX="40.0" layoutY="147.0" prefHeight="16.0" prefWidth="280.0" text="Este campo es obligatorio" textFill="RED">
+            <font>
+                <Font size="11.0" />
+            </font>
+        </Label>
+        <Label layoutX="360.0" layoutY="95.0" text="Fecha de fin" />
+        <DatePicker fx:id="dpFechaFin" layoutX="360.0" layoutY="115.0" prefHeight="30.0" prefWidth="280.0" />
+        <Label fx:id="lblErrorFechaFin" layoutX="360.0" layoutY="147.0" prefHeight="16.0" prefWidth="280.0" text="La fecha de fin debe ser posterior a la fecha de inicio" textFill="RED">
+            <font>
+                <Font size="11.0" />
+            </font>
+        </Label>
 
-      <Label layoutX="40.0" layoutY="158.0" text="Días que deberán cumplir" />
-      <CheckBox fx:id="chkLunes" layoutX="40.0" layoutY="182.0" mnemonicParsing="false" text="Lunes" />
-      <CheckBox fx:id="chkMartes" layoutX="128.0" layoutY="182.0" mnemonicParsing="false" text="Martes" />
-      <CheckBox fx:id="chkMiercoles" layoutX="216.0" layoutY="182.0" mnemonicParsing="false" text="Miércoles" />
-      <CheckBox fx:id="chkJueves" layoutX="316.0" layoutY="182.0" mnemonicParsing="false" text="Jueves" />
-      <CheckBox fx:id="chkViernes" layoutX="404.0" layoutY="182.0" mnemonicParsing="false" text="Viernes" />
-      <CheckBox fx:id="chkSabado" layoutX="492.0" layoutY="182.0" mnemonicParsing="false" text="Sábado" />
-      <CheckBox fx:id="chkDomingo" layoutX="580.0" layoutY="182.0" mnemonicParsing="false" text="Domingo" />
+        <Label layoutX="40.0" layoutY="175.0" text="Hora de entrada" />
+        <TextField fx:id="tfHoraEntrada" layoutX="40.0" layoutY="195.0" prefHeight="30.0" prefWidth="120.0" promptText="07:00" />
+        <Label fx:id="lblErrorHoraEntrada" layoutX="40.0" layoutY="227.0" prefHeight="30.0" prefWidth="280.0" text="Capture la hora completa con el formato HH:mm, por ejemplo 07:00" textFill="RED" wrapText="true">
+            <font>
+                <Font size="11.0" />
+            </font>
+        </Label>
+        <Label layoutX="360.0" layoutY="175.0" text="Hora de salida" />
+        <TextField fx:id="tfHoraSalida" layoutX="360.0" layoutY="195.0" prefHeight="30.0" prefWidth="120.0" promptText="15:00" />
+        <Label fx:id="lblErrorHoraSalida" layoutX="360.0" layoutY="227.0" prefHeight="30.0" prefWidth="280.0" text="La hora de salida debe ser posterior a la hora de entrada" textFill="RED" wrapText="true">
+            <font>
+                <Font size="11.0" />
+            </font>
+        </Label>
 
-      <Label layoutX="40.0" layoutY="212.0" text="Estudiantes sin área asignada. Puedes seleccionar varios." />
-      <TableView fx:id="tvEstudiantes" layoutX="40.0" layoutY="232.0" prefHeight="210.0" prefWidth="620.0">
-        <columns>
-          <TableColumn fx:id="colMatricula" prefWidth="120.0" text="Matrícula" />
-          <TableColumn fx:id="colNombre" prefWidth="160.0" text="Nombre(s)" />
-          <TableColumn fx:id="colApellidoPaterno" prefWidth="160.0" text="Apellido paterno" />
-          <TableColumn fx:id="colCorreo" prefWidth="179.0" text="Correo" />
-        </columns>
-      </TableView>
+        <Label layoutX="40.0" layoutY="265.0" text="Días que deberán cumplir" />
+        <Label fx:id="lblErrorDias" layoutX="240.0" layoutY="265.0" prefHeight="16.0" prefWidth="280.0" text="Debe seleccionar al menos un día" textFill="RED">
+            <font>
+                <Font size="11.0" />
+            </font>
+        </Label>
+        <CheckBox fx:id="chkLunes" layoutX="40.0" layoutY="288.0" mnemonicParsing="false" text="Lunes" />
+        <CheckBox fx:id="chkMartes" layoutX="128.0" layoutY="288.0" mnemonicParsing="false" text="Martes" />
+        <CheckBox fx:id="chkMiercoles" layoutX="216.0" layoutY="288.0" mnemonicParsing="false" text="Miércoles" />
+        <CheckBox fx:id="chkJueves" layoutX="316.0" layoutY="288.0" mnemonicParsing="false" text="Jueves" />
+        <CheckBox fx:id="chkViernes" layoutX="404.0" layoutY="288.0" mnemonicParsing="false" text="Viernes" />
+        <CheckBox fx:id="chkSabado" layoutX="492.0" layoutY="288.0" mnemonicParsing="false" text="Sábado" />
+        <CheckBox fx:id="chkDomingo" layoutX="580.0" layoutY="288.0" mnemonicParsing="false" text="Domingo" />
 
-      <Button layoutX="390.0" layoutY="455.0" mnemonicParsing="false" onAction="#cancelar" prefHeight="32.0" prefWidth="120.0" text="Cancelar" />
-      <Button fx:id="btnAsignar" layoutX="530.0" layoutY="455.0" mnemonicParsing="false" onAction="#asignar" prefHeight="32.0" prefWidth="120.0" text="Asignar" />
-   </children>
+        <Label layoutX="40.0" layoutY="318.0" text="Estudiantes sin área asignada. Puedes seleccionar varios." />
+        <TableView fx:id="tvEstudiantes" layoutX="40.0" layoutY="338.0" prefHeight="150.0" prefWidth="620.0">
+            <columns>
+                <TableColumn fx:id="colMatricula" prefWidth="120.0" text="Matrícula" />
+                <TableColumn fx:id="colNombre" prefWidth="160.0" text="Nombre(s)" />
+                <TableColumn fx:id="colApellidoPaterno" prefWidth="160.0" text="Apellido paterno" />
+                <TableColumn fx:id="colCorreo" prefWidth="179.0" text="Correo" />
+            </columns>
+        </TableView>
+
+        <Button layoutX="390.0" layoutY="500.0" mnemonicParsing="false" onAction="#cancelar" prefHeight="32.0" prefWidth="120.0" text="Cancelar" />
+        <Button fx:id="btnAsignar" layoutX="530.0" layoutY="500.0" mnemonicParsing="false" onAction="#asignar" prefHeight="32.0" prefWidth="120.0" text="Asignar" />
+    </children>
 </AnchorPane>

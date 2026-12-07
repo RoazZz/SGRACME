@@ -136,10 +136,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
             Utilidades.mostrarAlertaSimple(obtenerTitulo(), excepcion.getMessage(),
                     Alert.AlertType.WARNING);
         } catch (RuntimeException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "Falló el guardado del estudiante.", excepcion);
-            Utilidades.mostrarAlertaSimple("Error",
-                    "Error al intentar conectar con la base de datos. Por favor, inténtelo "
-                    + "más tarde.", Alert.AlertType.ERROR);
+            avisarErrorDeBaseDeDatos("Falló el guardado del estudiante.", excepcion);
         }
     }
 
@@ -171,10 +168,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
                     Alert.AlertType.INFORMATION);
             regresar();
         } catch (RuntimeException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "Falló la inactivación del estudiante.", excepcion);
-            Utilidades.mostrarAlertaSimple("Error",
-                    "Error al intentar conectar con la base de datos. Por favor, inténtelo "
-                    + "más tarde.", Alert.AlertType.ERROR);
+            avisarErrorDeBaseDeDatos("Falló la inactivación del estudiante.", excepcion);
         }
     }
 
@@ -185,11 +179,8 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
                 tfNombreUsuario.setText(cuenta.get().getNombreUsuario());
             }
         } catch (RuntimeException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "Falló la consulta de la cuenta del estudiante.",
+            avisarErrorDeBaseDeDatos("Falló la consulta de la cuenta del estudiante.",
                     excepcion);
-            Utilidades.mostrarAlertaSimple("Error",
-                    "Error al intentar conectar con la base de datos. Por favor, inténtelo "
-                    + "más tarde.", Alert.AlertType.ERROR);
         }
     }
 
@@ -337,6 +328,13 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     private void regresar() {
         Stage escenario = (Stage) btnGuardar.getScene().getWindow();
         escenario.close();
+    }
+    
+    private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
+        REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
+        Utilidades.mostrarAlertaSimple("Error",
+                "Error al intentar conectar con la base de datos. Por favor, inténtelo "
+                + "más tarde.", Alert.AlertType.ERROR);
     }
 
     private void ocultarMensajesDeError() {

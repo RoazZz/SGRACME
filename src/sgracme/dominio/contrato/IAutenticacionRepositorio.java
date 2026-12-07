@@ -1,19 +1,22 @@
 package sgracme.dominio.contrato;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
 import sgracme.dominio.pojo.SesionUsuario;
+import sgracme.dominio.pojo.Usuario;
 
 /**
- * Define las operaciones de acceso a datos que validan las credenciales de un
- * usuario y recuperan los datos de su sesión.
+ * Define las operaciones de acceso a datos de la cuenta con la que un usuario
+ * inicia sesión, incluido el control de sus intentos fallidos.
  *
  * @author Ignacio Calixto León
  */
 public interface IAutenticacionRepositorio {
 
-    int CREDENCIALES_INCORRECTAS = -1;
+    Optional<Usuario> obtenerUsuarioPorNombre(String nombreUsuario) throws RuntimeException;
 
-    int verificarCredenciales(String nombreUsuario, String contraseniaCifrada)
-            throws RuntimeException;
+    void actualizarEstadoDeAcceso(int idUsuario, int intentosFallidos,
+            LocalDateTime bloqueadoHasta) throws RuntimeException;
 
     SesionUsuario obtenerSesionUsuario(int idUsuario) throws RuntimeException;
 }

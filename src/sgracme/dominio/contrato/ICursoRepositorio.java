@@ -11,6 +11,7 @@ import sgracme.dominio.pojo.HorarioCurso;
 /**
  * Define las operaciones de acceso a los datos de los cursos.
  *
+ * @author Angel de Jesús Rodríguez Espinosa
  * @author Alejandro González Lara
  */
 public interface ICursoRepositorio {

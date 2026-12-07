@@ -66,7 +66,7 @@ public class EstudianteDM {
         return GENEROS;
     }
 
-    public Usuario crearCuentaDeEstudiante(String matricula, String contrasenia)
+    public Usuario crearCuentaDeEstudiante(String nombreUsuario, String contrasenia)
             throws RuntimeException {
         Optional<Rol> rol = rolDAO.obtenerRolPorNombre(Rol.NOMBRE_ESTUDIANTE);
         if (!rol.isPresent()) {
@@ -75,9 +75,18 @@ public class EstudianteDM {
         }
 
         Usuario cuenta = new Usuario();
-        cuenta.setNombreUsuario(matricula);
+        cuenta.setNombreUsuario(nombreUsuario);
         cuenta.setContrasenia(Utilidades.generarCifradoSHA256(contrasenia));
         cuenta.setIdRol(rol.get().getIdRol());
+        return cuenta;
+    }
+    
+    public Usuario armarCuentaEditada(String nombreUsuario, String contrasenia) {
+        Usuario cuenta = new Usuario();
+        cuenta.setNombreUsuario(nombreUsuario);
+        if (contrasenia != null && !contrasenia.isEmpty()) {
+            cuenta.setContrasenia(Utilidades.generarCifradoSHA256(contrasenia));
+        }
         return cuenta;
     }
 

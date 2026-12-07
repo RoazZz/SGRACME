@@ -1,28 +1,80 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane id="AnchorPane" prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLMenuPrincipalControlador">
-   <children>
-      <Label fx:id="lblBienvenida" alignment="CENTER" layoutX="50.0" layoutY="30.0" prefHeight="32.0" prefWidth="500.0" text="Bienvenido">
-         <font>
-            <Font size="22.0" />
-         </font>
-      </Label>
-      <Label fx:id="lblRol" alignment="CENTER" layoutX="50.0" layoutY="68.0" prefHeight="20.0" prefWidth="500.0" text="Rol">
-         <font>
-            <Font size="14.0" />
-         </font>
-      </Label>
-      <Label alignment="CENTER" layoutX="50.0" layoutY="120.0" prefHeight="20.0" prefWidth="500.0" text="Selecciona una opción" />
-      <Button fx:id="btnRegistrarEstudiante" layoutX="200.0" layoutY="160.0" mnemonicParsing="false" onAction="#registrarEstudiante" prefHeight="32.0" prefWidth="200.0" text="Registrar estudiante" />
-      <Button fx:id="btnEditarEstudiante" layoutX="200.0" layoutY="205.0" mnemonicParsing="false" onAction="#editarEstudiante" prefHeight="32.0" prefWidth="200.0" text="Editar estudiante" />
-      <Button fx:id="btnConsultarAreasClinicas" layoutX="200.0" layoutY="250.0" mnemonicParsing="false" onAction="#consultarAreasClinicas" prefHeight="32.0" prefWidth="200.0" text="Consultar áreas clínicas" />
-      <Button fx:id="btnRegistrarAsistencia" layoutX="200.0" layoutY="160.0" mnemonicParsing="false" onAction="#registrarAsistencia" prefHeight="32.0" prefWidth="200.0" text="Registrar asistencia" />
-      <Button fx:id="btnConsultarHorario" layoutX="200.0" layoutY="205.0" mnemonicParsing="false" onAction="#consultarHorario" prefHeight="32.0" prefWidth="200.0" text="Consultar horario" />
-      <Button fx:id="btnCerrarSesion" layoutX="225.0" layoutY="330.0" mnemonicParsing="false" onAction="#cerrarSesion" prefHeight="32.0" prefWidth="150.0" text="Cerrar sesión" />
-   </children>
-</AnchorPane>
+<VBox alignment="CENTER" prefHeight="400.0" prefWidth="600.0"
+      spacing="12.0" xmlns="http://javafx.com/javafx/8"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="sgracme.gui.controlador.FXMLMenuPrincipalControlador">
+
+    <padding>
+        <Insets top="24.0" bottom="24.0" left="24.0" right="24.0"/>
+    </padding>
+
+    <children>
+        <Label fx:id="lblBienvenida"
+               text="Bienvenido"
+               alignment="CENTER"
+               textAlignment="CENTER"
+               wrapText="true">
+            <font>
+                <Font size="22.0"/>
+            </font>
+        </Label>
+
+        <Label fx:id="lblRol" text="Rol">
+            <font>
+                <Font size="14.0"/>
+            </font>
+        </Label>
+
+        <Label text="Selecciona una opción">
+            <VBox.margin>
+                <Insets top="12.0"/>
+            </VBox.margin>
+        </Label>
+
+        <Button fx:id="btnMenuRegistros"
+                text="Registros"
+                prefWidth="240.0" prefHeight="32.0"
+                onAction="#abrirMenuRegistros"/>
+
+        <Button fx:id="btnMenuConsultas"
+                text="Consultas"
+                prefWidth="240.0" prefHeight="32.0"
+                onAction="#abrirMenuConsultas"/>
+
+        <Button fx:id="btnMenuConstancias"
+                text="Constancias"
+                prefWidth="240.0" prefHeight="32.0"
+                onAction="#abrirMenuConstancias"/>
+
+        <Button fx:id="btnAsignarCalificaciones"
+                text="Asignar calificaciones"
+                prefWidth="240.0" prefHeight="32.0"
+                disable="true"/>
+
+        <Button fx:id="btnRegistrarAsistencia"
+                text="Registrar asistencia"
+                prefWidth="240.0" prefHeight="32.0"
+                onAction="#registrarAsistencia"/>
+
+        <Button fx:id="btnConsultarHorario"
+                text="Consultar horario"
+                prefWidth="240.0" prefHeight="32.0"
+                onAction="#consultarHorario"/>
+
+        <Button fx:id="btnCerrarSesion"
+                text="Cerrar sesión"
+                prefWidth="150.0" prefHeight="32.0"
+                onAction="#cerrarSesion">
+            <VBox.margin>
+                <Insets top="12.0"/>
+            </VBox.margin>
+        </Button>
+    </children>
+</VBox>

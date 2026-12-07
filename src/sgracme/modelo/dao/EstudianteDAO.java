@@ -48,7 +48,10 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "
             + "correo, telefono, genero, estado, id_usuario, id_tutor "
             + "FROM estudiante "
-            + "WHERE (matricula = ? OR correo = ? OR telefono = ?) AND id_estudiante <> ?";
+            + "WHERE (matricula = ? "
+            + "OR (correo = ? AND estado = 'activo') "
+            + "OR (telefono = ? AND estado = 'activo')) "
+            + "AND id_estudiante <> ?";
 
     private static final String CONSULTAR_ESTUDIANTES_SIN_AREA_CLINICA =
             "SELECT id_estudiante, nombre, apellido_paterno, apellido_materno, matricula, "

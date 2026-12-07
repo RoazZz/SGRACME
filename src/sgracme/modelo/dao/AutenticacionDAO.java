@@ -4,8 +4,12 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
+import java.time.LocalDateTime;
+import java.util.Optional;
 import sgracme.dominio.contrato.IAutenticacionRepositorio;
 import sgracme.dominio.pojo.SesionUsuario;
+import sgracme.dominio.pojo.Usuario;
 import sgracme.modelo.ConexionBD;
 
 /**
@@ -23,9 +27,15 @@ public class AutenticacionDAO implements IAutenticacionRepositorio {
     private static final String MENSAJE_DATOS_INCOMPLETOS =
             "Error en la integridad de los datos. Por favor, inténtelo más tarde.";
 
-    private static final String VERIFICAR_CREDENCIALES =
-            "SELECT id_usuario FROM usuario "
-            + "WHERE nombre_usuario = ? AND contrasenia = ?";
+    private static final String CONSULTAR_USUARIO_POR_NOMBRE
+            = "SELECT id_usuario, nombre_usuario, contrasenia, id_rol, intentos_fallidos, "
+            + "bloqueado_hasta "
+            + "FROM usuario "
+            + "WHERE nombre_usuario = ?";
+
+    private static final String ACTUALIZAR_ESTADO_DE_ACCESO
+            = "UPDATE usuario SET intentos_fallidos = ?, bloqueado_hasta = ? "
+            + "WHERE id_usuario = ?";
 
     private static final String CONSULTAR_SESION_USUARIO =
             "SELECT usuario.id_usuario, usuario.nombre_usuario, rol.nombre_rol, "
@@ -44,19 +54,44 @@ public class AutenticacionDAO implements IAutenticacionRepositorio {
             + "WHERE usuario.id_usuario = ?";
 
     @Override
-    public int verificarCredenciales(String nombreUsuario, String contraseniaCifrada)
+    public Optional<Usuario> obtenerUsuarioPorNombre(String nombreUsuario)
             throws RuntimeException {
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia =
-                        conexion.prepareStatement(VERIFICAR_CREDENCIALES)) {
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentencia
+                = conexion.prepareStatement(CONSULTAR_USUARIO_POR_NOMBRE)) {
             sentencia.setString(1, nombreUsuario);
-            sentencia.setString(2, contraseniaCifrada);
             try (ResultSet resultado = sentencia.executeQuery()) {
-                if (resultado.next()) {
-                    return resultado.getInt("id_usuario");
+                if (!resultado.next()) {
+                    return Optional.empty();
                 }
-                return CREDENCIALES_INCORRECTAS;
+
+                Usuario usuario = new Usuario(
+                        resultado.getInt("id_usuario"),
+                        resultado.getString("nombre_usuario"),
+                        resultado.getString("contrasenia"),
+                        resultado.getInt("id_rol"));
+                usuario.setIntentosFallidos(resultado.getInt("intentos_fallidos"));
+                usuario.setBloqueadoHasta(
+                        resultado.getObject("bloqueado_hasta", LocalDateTime.class));
+                return Optional.of(usuario);
             }
+        } catch (SQLException excepcion) {
+            throw new RuntimeException(MENSAJE_ERROR_CONSULTA, excepcion);
+        }
+    }
+
+    @Override
+    public void actualizarEstadoDeAcceso(int idUsuario, int intentosFallidos,
+            LocalDateTime bloqueadoHasta) throws RuntimeException {
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentencia
+                = conexion.prepareStatement(ACTUALIZAR_ESTADO_DE_ACCESO)) {
+            sentencia.setInt(1, intentosFallidos);
+            if (bloqueadoHasta == null) {
+                sentencia.setNull(2, Types.TIMESTAMP);
+            } else {
+                sentencia.setObject(2, bloqueadoHasta);
+            }
+            sentencia.setInt(3, idUsuario);
+            sentencia.executeUpdate();
         } catch (SQLException excepcion) {
             throw new RuntimeException(MENSAJE_ERROR_CONSULTA, excepcion);
         }

@@ -1,8 +1,10 @@
 package sgracme.dominio;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import sgracme.dominio.contrato.IAutenticacionRepositorio;
 import sgracme.dominio.pojo.SesionUsuario;
+import sgracme.dominio.pojo.Usuario;
 import sgracme.modelo.dao.AutenticacionDAO;
 import sgracme.utilidad.FechaHoraSistema;
 import sgracme.utilidad.Utilidades;
@@ -18,57 +20,55 @@ public class AutenticacionDM {
 
     private static final int MAXIMO_INTENTOS_FALLIDOS = 3;
     private static final int MINUTOS_DE_BLOQUEO = 5;
+    private static final int SIN_INTENTOS_FALLIDOS = 0;
 
     private static final String MENSAJE_CAMPOS_VACIOS = "Faltan campos por llenar.";
     private static final String MENSAJE_BLOQUEO =
             "Credenciales incorrectas. Ha superado el límite de intentos, vuelva a "
             + "intentarlo después de %d minutos.";
 
-    private final IAutenticacionRepositorio autenticacionDAO = new AutenticacionDAO();
+    private final IAutenticacionRepositorio autenticacionRepositorio;
 
-    private int intentosFallidos;
-    private LocalDateTime finDelBloqueo;
+    public AutenticacionDM() {
+        this(new AutenticacionDAO());
+    }
+
+    public AutenticacionDM(IAutenticacionRepositorio autenticacionRepositorio) {
+        this.autenticacionRepositorio = autenticacionRepositorio;
+    }
 
     public SesionUsuario iniciarSesion(String nombreUsuario, String contrasenia)
             throws RuntimeException {
-        validarQueNoEsteBloqueada();
         validarCamposObligatorios(nombreUsuario, contrasenia);
 
-        int idUsuario = autenticacionDAO.verificarCredenciales(nombreUsuario,
-                Utilidades.generarCifradoSHA256(contrasenia));
-        if (idUsuario == IAutenticacionRepositorio.CREDENCIALES_INCORRECTAS) {
-            registrarIntentoFallido();
+        Optional<Usuario> cuentaConsultada =
+                autenticacionRepositorio.obtenerUsuarioPorNombre(nombreUsuario);
+        if (!cuentaConsultada.isPresent()) {
             return null;
         }
 
-        SesionUsuario sesion = autenticacionDAO.obtenerSesionUsuario(idUsuario);
-        
+        Usuario cuenta = cuentaConsultada.get();
+        validarQueNoEsteBloqueada(cuenta);
+
+        if (!Utilidades.generarCifradoSHA256(contrasenia).equals(cuenta.getContrasenia())) {
+            registrarIntentoFallido(cuenta);
+            return null;
+        }
+
+        SesionUsuario sesion =
+                autenticacionRepositorio.obtenerSesionUsuario(cuenta.getIdUsuario());
         if (!esCuentaUtilizable(sesion)) {
-            registrarIntentoFallido();
+            registrarIntentoFallido(cuenta);
             return null;
         }
 
-        reiniciarIntentos();
+        autenticacionRepositorio.actualizarEstadoDeAcceso(cuenta.getIdUsuario(),
+                SIN_INTENTOS_FALLIDOS, null);
         return sesion;
     }
 
     public int getMinutosDeBloqueo() {
         return MINUTOS_DE_BLOQUEO;
-    }
-
-    private void validarQueNoEsteBloqueada() {
-        if (finDelBloqueo == null) {
-            return;
-        }
-
-        LocalDateTime momentoActual = FechaHoraSistema.momentoActual();
-        if (momentoActual.isAfter(finDelBloqueo)) {
-            finDelBloqueo = null;
-            intentosFallidos = 0;
-            return;
-        }
-
-        throw new IllegalStateException(String.format(MENSAJE_BLOQUEO, MINUTOS_DE_BLOQUEO));
     }
 
     private void validarCamposObligatorios(String nombreUsuario, String contrasenia) {
@@ -78,24 +78,30 @@ public class AutenticacionDM {
         }
     }
 
+    private void validarQueNoEsteBloqueada(Usuario cuenta) {
+        LocalDateTime finDelBloqueo = cuenta.getBloqueadoHasta();
+        if (finDelBloqueo == null || FechaHoraSistema.momentoActual().isAfter(finDelBloqueo)) {
+            return;
+        }
+        throw new IllegalStateException(String.format(MENSAJE_BLOQUEO, MINUTOS_DE_BLOQUEO));
+    }
+
     private boolean esCuentaUtilizable(SesionUsuario sesion) {
         return sesion.isActivo()
                 && (sesion.getIdEstudiante() != null || sesion.getIdPersonal() != null);
     }
 
-    private void registrarIntentoFallido() {
-        intentosFallidos++;
+    private void registrarIntentoFallido(Usuario cuenta) {
+        int intentosFallidos = cuenta.getIntentosFallidos() + 1;
         if (intentosFallidos < MAXIMO_INTENTOS_FALLIDOS) {
+            autenticacionRepositorio.actualizarEstadoDeAcceso(cuenta.getIdUsuario(),
+                    intentosFallidos, null);
             return;
         }
 
-        finDelBloqueo = FechaHoraSistema.momentoActual().plusMinutes(MINUTOS_DE_BLOQUEO);
-        intentosFallidos = 0;
+        autenticacionRepositorio.actualizarEstadoDeAcceso(cuenta.getIdUsuario(),
+                SIN_INTENTOS_FALLIDOS,
+                FechaHoraSistema.momentoActual().plusMinutes(MINUTOS_DE_BLOQUEO));
         throw new IllegalStateException(String.format(MENSAJE_BLOQUEO, MINUTOS_DE_BLOQUEO));
-    }
-
-    private void reiniciarIntentos() {
-        intentosFallidos = 0;
-        finDelBloqueo = null;
     }
 }

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import sgracme.dominio.contrato.IGuardiaRepositorio;
@@ -25,14 +26,14 @@ public class GuardiaDM {
     }
 
     public int registrarGuardia(GuardiaDTO guardiaDTO) throws RuntimeException {
-        validarAlta(guardiaDTO);
+        validarDatosGuardia(guardiaDTO);
         if (contrato.existeGuardiaDuplicadaParaRegistro(guardiaDTO)) {
             throw new IllegalArgumentException("Ya existe una guardia activa con esos datos y horarios.");
         }
         return contrato.registrarGuardia(guardiaDTO);
     }
 
-    private void validarAlta(GuardiaDTO datos) {
+    public void validarDatosGuardia(GuardiaDTO datos) {
         if (datos == null || datos.getGuardia() == null) {
             throw new IllegalArgumentException("Faltan los datos de la guardia.");
         }
@@ -41,18 +42,21 @@ public class GuardiaDM {
         if (tipo.isEmpty() || tipo.codePointCount(0, tipo.length()) > 255) {
             throw new IllegalArgumentException("El tipo debe tener entre 1 y 255 caracteres.");
         }
-        LocalDate inicio = guardia.getFechaInicio();
-        LocalDate fin = guardia.getFechaFin();
+        validarHorariosGuardia(guardia.getFechaInicio(), guardia.getFechaFin(), datos.getHorarios());
+    }
+
+    public void validarHorariosGuardia(LocalDate inicio, LocalDate fin,
+            List<HorarioGuardia> horarios) {
         if (inicio == null || fin == null || fin.isBefore(inicio)) {
             throw new IllegalArgumentException("El periodo de la guardia es inválido.");
         }
-        if (datos.getHorarios() == null || datos.getHorarios().isEmpty()) {
+        if (horarios == null || horarios.isEmpty()) {
             throw new IllegalArgumentException("La guardia requiere al menos un horario.");
         }
 
         Map<LocalDateTime, LocalDateTime> turnos = new TreeMap<>();
         long diasPeriodo = ChronoUnit.DAYS.between(inicio, fin);
-        for (HorarioGuardia horario : datos.getHorarios()) {
+        for (HorarioGuardia horario : horarios) {
             if (horario == null || horario.getDiaSemana() == null
                     || horario.getHoraInicio() == null || horario.getHoraFin() == null) {
                 throw new IllegalArgumentException("Completa el día y las horas de cada horario.");

@@ -132,7 +132,7 @@ public class FXMLConstanciasControlador {
 
             Stage ventana = new Stage();
             ventana.initOwner(btnVerConstancia.getScene().getWindow());
-            ventana.initModality(Modality.WINDOW_MODAL);
+            ventana.initModality(Modality.APPLICATION_MODAL);
             ventana.setTitle("Detalle de constancia");
             ventana.setScene(new Scene(raiz));
             ventana.showAndWait();

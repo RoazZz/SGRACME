@@ -31,18 +31,24 @@ import java.util.Map;
 public class PersonalDM {
 
     private static final int LONGITUD_CONTRASENIA = 12;
+    private static final int LONGITUD_TELEFONO = 10;
     private static final int LONGITUD_MAXIMA_USUARIO = 50;
     private static final int LONGITUD_MAXIMA_NUMERO_PERSONAL = 10;
     private static final int LONGITUD_MAXIMA_NOMBRE = 150;
     private static final int LONGITUD_MAXIMA_APELLIDO = 50;
     private static final int LONGITUD_MAXIMA_CORREO = 254;
-    private static final int LONGITUD_MAXIMA_TELEFONO = 20;
-    private static final Pattern PATRON_CONTRASENIA = Pattern.compile("^[A-Za-z0-9]{"+ LONGITUD_CONTRASENIA +"}$");
-    
+    private static final Pattern PATRON_NOMBRE = Pattern.compile("^\\p{L}+( \\p{L}+)*$");
+    private static final Pattern PATRON_CORREO = Pattern.compile("^[\\w.%+-]+@[\\w-]+(\\.[\\w-]+)+$");
+    private static final Pattern PATRON_TELEFONO = Pattern.compile("^[0-9]{" + LONGITUD_TELEFONO + "}$");
+    private static final Pattern PATRON_CONTRASENIA = Pattern.compile("^[A-Za-z0-9]{" + LONGITUD_CONTRASENIA + "}$");
+    private static final String MENSAJE_CONTRASENIA = "La contraseña debe tener 12 caracteres alfanuméricos y no estar seriada.";
+    private static final String MENSAJE_NOMBRE_INVALIDO = "Solo se permiten letras y espacios.";
+    private static final String MENSAJE_CORREO_INVALIDO = "Correo electrónico inválido.";
+    private static final String MENSAJE_TELEFONO_INVALIDO = "El teléfono debe tener 10 dígitos.";
+
     private final IRolRepositorio rolRepositorio = new RolDAO();
     private final IPersonalRepositorio personalRepositorio;
     private final ITutorRepositorio tutorRepositorio;
-    
 
     public PersonalDM(IPersonalRepositorio personalRepositorio,
             ITutorRepositorio tutorRepositorio) {
@@ -152,7 +158,19 @@ public class PersonalDM {
 
         return nombreCompleto;
     }
-    
+
+    public boolean isNombreValido(String nombre) {
+        return nombre != null && PATRON_NOMBRE.matcher(nombre.trim()).matches();
+    }
+
+    public boolean isCorreoValido(String correo) {
+        return correo != null && PATRON_CORREO.matcher(correo.trim()).matches();
+    }
+
+    public boolean isTelefonoValido(String telefono) {
+        return telefono != null && PATRON_TELEFONO.matcher(telefono.trim()).matches();
+    }
+
     public boolean isContraseniaValida(String contrasenia) {
         if (contrasenia == null
                 || !PATRON_CONTRASENIA.matcher(contrasenia).matches()) {
@@ -163,26 +181,73 @@ public class PersonalDM {
     }
 
     private boolean tieneCaracteresSeriados(String contrasenia) {
-        int caracteresSeguidos = 1;
+        for (int posicion = 2; posicion < contrasenia.length(); posicion++) {
+            int primera = contrasenia.charAt(posicion - 2);
+            int segunda = contrasenia.charAt(posicion - 1);
+            int tercera = contrasenia.charAt(posicion);
+            int paso = segunda - primera;
 
-        for (int posicion = 1; posicion < contrasenia.length(); posicion++) {
-            int diferencia = contrasenia.charAt(posicion)
-                    - contrasenia.charAt(posicion - 1);
-
-            if (diferencia == 1 || diferencia == -1) {
-                caracteresSeguidos++;
-
-                if (caracteresSeguidos >= 3) {
-                    return true;
-                }
-            } else {
-                caracteresSeguidos = 1;
+            if ((paso == 1 || paso == -1) && tercera - segunda == paso) {
+                return true;
             }
         }
 
         return false;
     }
-    
+
+    public PersonalDTO consultarPersonalPorId(int idPersonal) throws RuntimeException {
+        PersonalDTO personalDTO = personalRepositorio.consultarPersonal(idPersonal);
+
+        if (personalDTO == null) {
+            throw new IllegalStateException("No se encontró el personal seleccionado.");
+        }
+        return personalDTO;
+    }
+
+    public int editarPersonal(PersonalDTO datosEdicion) {
+        Personal personal = datosEdicion.getPersonal();
+        Usuario usuario = datosEdicion.getUsuario();
+
+        personal.setNombre(personal.getNombre().trim());
+        personal.setApellidoPaterno(personal.getApellidoPaterno().trim());
+
+        String apellidoMaterno = personal.getApellidoMaterno();
+        personal.setApellidoMaterno(
+                apellidoMaterno == null || apellidoMaterno.trim().isEmpty()
+                ? null
+                : apellidoMaterno.trim()
+        );
+
+        personal.setCorreo(personal.getCorreo().trim());
+        personal.setTelefono(personal.getTelefono().trim());
+
+        Map<String, String> errores = new LinkedHashMap<>();
+        validarFormatos(errores, personal);
+
+        if (usuario.getContrasenia() != null
+                && !isContraseniaValida(usuario.getContrasenia())) {
+            errores.put("contrasenia", MENSAJE_CONTRASENIA);
+        }
+
+        if (!errores.isEmpty()) {
+            throw new IllegalArgumentException(errores.values().iterator().next());
+        }
+
+        if (usuario.getContrasenia() != null) {
+            usuario.setContrasenia(Utilidades.generarCifradoSHA256(usuario.getContrasenia()));
+        }
+
+        if (personalRepositorio.isPersonalEditadoDuplicado(datosEdicion)) {
+            return 0;
+        }
+
+        return personalRepositorio.actualizarPersonal(datosEdicion);
+    }
+
+    public int inactivarPersonal(int idPersonal) {
+        return personalRepositorio.inactivarPersonal(idPersonal);
+    }
+
     private Usuario crearCuentaDePersonal(String nombreUsuario,
             String contrasenia, String nombreRol) {
 
@@ -200,7 +265,7 @@ public class PersonalDM {
 
         return usuario;
     }
-    
+
     public int registrarPersonal(PersonalDTO datosRegistro) {
 
         if (datosRegistro == null
@@ -255,7 +320,7 @@ public class PersonalDM {
 
         return personalRepositorio.registrarPersonal(datosRegistro);
     }
-    
+
     public Map<String, String> validarRegistroPersonal(PersonalDTO datosRegistro) {
 
         Map<String, String> errores = new LinkedHashMap<>();
@@ -295,7 +360,6 @@ public class PersonalDM {
         validarCampoObligatorio(errores, "rol",
                 datosRegistro.getRol().getNombreRol(), "Rol");
 
-        // Validar longitudes.
         validarLongitud(errores, "nombre",
                 personal.getNombre(), LONGITUD_MAXIMA_NOMBRE);
 
@@ -311,22 +375,43 @@ public class PersonalDM {
         validarLongitud(errores, "usuario",
                 usuario.getNombreUsuario(), LONGITUD_MAXIMA_USUARIO);
 
-        validarLongitud(errores, "telefono",
-                personal.getTelefono(), LONGITUD_MAXIMA_TELEFONO);
-
         validarLongitud(errores, "correo",
                 personal.getCorreo(), LONGITUD_MAXIMA_CORREO);
 
-        // Validar contraseña únicamente si fue proporcionada.
+        validarFormatos(errores, personal);
+
         if (usuario.getContrasenia() != null
                 && !usuario.getContrasenia().trim().isEmpty()
                 && !isContraseniaValida(usuario.getContrasenia())) {
-
-            errores.put("contrasenia",
-                    "La contraseña debe tener 12 caracteres alfanuméricos y no estar seriada.");
+            errores.put("contrasenia", MENSAJE_CONTRASENIA);
         }
 
         return errores;
+    }
+
+    private void validarFormatos(Map<String, String> errores, Personal personal) {
+        if (!isNombreValido(personal.getNombre())) {
+            errores.putIfAbsent("nombre", MENSAJE_NOMBRE_INVALIDO);
+        }
+
+        if (!isNombreValido(personal.getApellidoPaterno())) {
+            errores.putIfAbsent("apellidoPaterno", MENSAJE_NOMBRE_INVALIDO);
+        }
+
+        String apellidoMaterno = personal.getApellidoMaterno();
+
+        if (apellidoMaterno != null && !apellidoMaterno.trim().isEmpty()
+                && !isNombreValido(apellidoMaterno)) {
+            errores.putIfAbsent("apellidoMaterno", MENSAJE_NOMBRE_INVALIDO);
+        }
+
+        if (!isCorreoValido(personal.getCorreo())) {
+            errores.putIfAbsent("correo", MENSAJE_CORREO_INVALIDO);
+        }
+
+        if (!isTelefonoValido(personal.getTelefono())) {
+            errores.putIfAbsent("telefono", MENSAJE_TELEFONO_INVALIDO);
+        }
     }
 
     private void validarLongitud(Map<String, String> errores,
@@ -346,5 +431,4 @@ public class PersonalDM {
                     "El campo " + descripcionCampo + " es obligatorio.");
         }
     }
-    
-}
+}   

@@ -81,13 +81,11 @@ public class EstudianteDM {
         return cuenta;
     }
     
-    public Usuario armarCuentaEditada(String nombreUsuario, String contrasenia) {
-        Usuario cuenta = new Usuario();
-        cuenta.setNombreUsuario(nombreUsuario);
-        if (contrasenia != null && !contrasenia.isEmpty()) {
-            cuenta.setContrasenia(Utilidades.generarCifradoSHA256(contrasenia));
+    public String cifrarContraseniaNueva(String contrasenia) {
+        if (contrasenia == null || contrasenia.isEmpty()) {
+            return null;
         }
-        return cuenta;
+        return Utilidades.generarCifradoSHA256(contrasenia);
     }
 
     public boolean isMatriculaValida(String matricula) {

@@ -25,24 +25,22 @@ import sgracme.modelo.dao.EstudianteDAO;
 import sgracme.utilidad.Utilidades;
 
 /**
- * Controla la pantalla de registro y de edición de estudiantes: valida los datos
- * capturados, señala cuáles están duplicados y guarda al estudiante junto con su
- * cuenta de usuario.
+ * Controla la pantalla de registro y de edición de estudiantes: valida los
+ * datos capturados, señala cuáles están duplicados y guarda al estudiante junto
+ * con su cuenta de usuario.
  *
  * @author Ignacio Calixto León
  */
 public class FXMLRegistroEstudianteControlador implements Initializable {
 
-    private static final Logger REGISTRADOR =
-            Logger.getLogger(FXMLRegistroEstudianteControlador.class.getName());
+    private static final Logger REGISTRADOR
+            = Logger.getLogger(FXMLRegistroEstudianteControlador.class.getName());
 
     private static final String TITULO_REGISTRO = "Registro de estudiante";
     private static final String TITULO_EDICION = "Edición de estudiante";
     private static final String MENSAJE_CAMPO_OBLIGATORIO = "Este campo es obligatorio";
-    private static final String MENSAJE_SIN_CAMBIOS =
-            "No se pudo actualizar al estudiante. Vuelva a intentarlo más tarde.";
-
-    private static final int SIN_CUENTA = 0;
+    private static final String MENSAJE_SIN_CAMBIOS
+            = "No se pudo actualizar al estudiante. Vuelva a intentarlo más tarde.";
 
     @FXML
     private TextField tfNombre;
@@ -83,7 +81,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     @FXML
     private Button btnGuardar;
     @FXML
-    private Button btnEliminar;
+    private Button btnInactivar;
 
     private final EstudianteDM estudianteDM = new EstudianteDM();
     private final IEstudianteRepositorio estudianteDAO = new EstudianteDAO();
@@ -93,7 +91,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle recursos) {
         cbGenero.setItems(FXCollections.observableArrayList(estudianteDM.obtenerGeneros()));
-        btnEliminar.setVisible(false);
+        btnInactivar.setVisible(false);
         ocultarMensajesDeError();
     }
 
@@ -101,8 +99,9 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         estudianteEnEdicion = estudiante;
         lblTitulo.setText(TITULO_EDICION);
         btnGuardar.setText("Guardar cambios");
-        btnEliminar.setVisible(true);
+        btnInactivar.setVisible(true);
         tfMatricula.setDisable(true);
+        tfNombreUsuario.setDisable(true);
 
         tfNombre.setText(estudiante.getNombre());
         tfApellidoPaterno.setText(estudiante.getApellidoPaterno());
@@ -129,7 +128,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
                 return;
             }
             if (esEdicion()) {
-                guardarCambios(estudiante, nombreUsuario, contrasenia);
+                guardarCambios(estudiante, contrasenia);
                 return;
             }
             registrarEstudiante(estudiante, nombreUsuario, contrasenia);
@@ -155,7 +154,7 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     }
 
     @FXML
-    private void eliminar(ActionEvent evento) {
+    private void inactivar(ActionEvent evento) {
         if (!Utilidades.mostrarAlertaConfirmacion(TITULO_EDICION,
                 "¿Está seguro de inactivar el estudiante? Si lo hace, sus datos se seguirán "
                 + "conservando pero ya no podrá usar el sistema.")) {
@@ -203,10 +202,9 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         regresar();
     }
 
-    private void guardarCambios(Estudiante estudiante, String nombreUsuario,
-            String contrasenia) {
-        Usuario cuenta = estudianteDM.armarCuentaEditada(nombreUsuario, contrasenia);
-        if (!estudianteDAO.editarEstudiante(estudiante, cuenta)) {
+    private void guardarCambios(Estudiante estudiante, String contrasenia) {
+        if (!estudianteDAO.editarEstudiante(estudiante,
+                estudianteDM.cifrarContraseniaNueva(contrasenia))) {
             Utilidades.mostrarAlertaSimple(TITULO_EDICION, MENSAJE_SIN_CAMBIOS,
                     Alert.AlertType.WARNING);
             return;
@@ -223,10 +221,6 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
 
     private String obtenerTitulo() {
         return esEdicion() ? TITULO_EDICION : TITULO_REGISTRO;
-    }
-
-    private int obtenerIdDeLaCuenta() {
-        return esEdicion() ? estudianteEnEdicion.getIdUsuario() : SIN_CUENTA;
     }
 
     private Estudiante armarEstudiante() {
@@ -253,8 +247,10 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
                 MENSAJE_CAMPO_OBLIGATORIO);
         hayErrores |= marcarError(lblErrorApellidoPaterno,
                 estudiante.getApellidoPaterno().isEmpty(), MENSAJE_CAMPO_OBLIGATORIO);
-        hayErrores |= marcarError(lblErrorNombreUsuario, nombreUsuario.isEmpty(),
-                MENSAJE_CAMPO_OBLIGATORIO);
+        if (!esEdicion()) {
+            hayErrores |= marcarError(lblErrorNombreUsuario, nombreUsuario.isEmpty(),
+                    MENSAJE_CAMPO_OBLIGATORIO);
+        }
         hayErrores |= marcarError(lblErrorGenero, estudiante.getGenero() == null,
                 MENSAJE_CAMPO_OBLIGATORIO);
         hayErrores |= validarMatricula(estudiante.getMatricula());
@@ -311,9 +307,12 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
                     estudiante.getTelefono());
         }
 
-        boolean hayDuplicados = marcarError(lblErrorNombreUsuario,
-                estudianteDAO.existeNombreUsuario(nombreUsuario, obtenerIdDeLaCuenta()),
-                "Este usuario ya está registrado");
+        boolean hayDuplicados = false;
+        if (!esEdicion()) {
+            hayDuplicados = marcarError(lblErrorNombreUsuario,
+                    estudianteDAO.existeNombreUsuario(nombreUsuario),
+                    "Este usuario ya está registrado");
+        }
         hayDuplicados |= marcarError(lblErrorMatricula, matriculaDuplicada,
                 "Esta matrícula ya está registrada");
         hayDuplicados |= marcarError(lblErrorCorreo, correoDuplicado,

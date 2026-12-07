@@ -47,29 +47,7 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
             Logger.getLogger(FXMLAsignacionAreaClinicaControlador.class.getName());
 
     private static final String TITULO_ASIGNACION = "Asignar estudiantes";
-    private static final String TITULO_ERROR = "Error";
 
-    private static final String MENSAJE_ERROR_BASE_DATOS =
-            "No se pudo completar la acción. Error al intentar conectar con la base de datos. "
-            + "Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_SIN_ESTUDIANTES =
-            "Actualmente no hay estudiantes sin área asignada disponibles.";
-    private static final String MENSAJE_SIN_SELECCION =
-            "Selecciona al menos un estudiante de la tabla.";
-    private static final String MENSAJE_CAMPOS_VACIOS =
-            "Todos los campos son obligatorios y debe seleccionar al menos un día.";
-    private static final String MENSAJE_HORA_INVALIDA =
-            "La hora debe escribirse con el formato HH:mm, por ejemplo 07:00.";
-    private static final String MENSAJE_PERIODO_U_HORARIO_INVALIDO =
-            "La fecha de fin debe ser posterior a la fecha de inicio y la hora de salida "
-            + "posterior a la hora de entrada.";
-    private static final String MENSAJE_CUPO_INSUFICIENTE =
-            "La cantidad de estudiantes seleccionados excede el cupo disponible del área. "
-            + "Por favor, reduzca su selección.";
-    private static final String MENSAJE_CONFIRMAR_CANCELAR =
-            "¿Está seguro que desea cancelar la asignación?";
-    private static final String MENSAJE_EXITO =
-            "Los estudiantes han sido asignados al área exitosamente.";
     private static final String FORMATO_AREA_CLINICA = "Área clínica: %s";
     private static final String FORMATO_CUPO_DISPONIBLE = "Cupo disponible: %d";
 
@@ -141,7 +119,8 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
     private void asignar(ActionEvent evento) {
         List<Estudiante> seleccionados = tvEstudiantes.getSelectionModel().getSelectedItems();
         if (seleccionados == null || seleccionados.isEmpty()) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_SIN_SELECCION,
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
+                    "Selecciona al menos un estudiante de la tabla.",
                     Alert.AlertType.WARNING);
             return;
         }
@@ -161,7 +140,8 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
         if (dpFechaInicio.getValue() == null || dpFechaFin.getValue() == null
                 || horaEntradaCapturada.isEmpty() || horaSalidaCapturada.isEmpty()
                 || !hayDiaSeleccionado) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_CAMPOS_VACIOS,
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
+                    "Todos los campos son obligatorios y debe seleccionar al menos un día.",
                     Alert.AlertType.WARNING);
             return;
         }
@@ -169,18 +149,22 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
         LocalTime horaEntrada = leerHora(horaEntradaCapturada);
         LocalTime horaSalida = leerHora(horaSalidaCapturada);
         if (horaEntrada == null || horaSalida == null) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_HORA_INVALIDA,
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
+                    "La hora debe escribirse con el formato HH:mm, por ejemplo 07:00.",
                     Alert.AlertType.WARNING);
             return;
         }
         if (!dpFechaFin.getValue().isAfter(dpFechaInicio.getValue())
                 || !horaSalida.isAfter(horaEntrada)) {
             Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
-                    MENSAJE_PERIODO_U_HORARIO_INVALIDO, Alert.AlertType.WARNING);
+                    "La fecha de fin debe ser posterior a la fecha de inicio y la hora de "
+                    + "salida posterior a la hora de entrada.", Alert.AlertType.WARNING);
             return;
         }
         if (seleccionados.size() > cupoDisponible) {
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_CUPO_INSUFICIENTE,
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
+                    "La cantidad de estudiantes seleccionados excede el cupo disponible del "
+                    + "área. Por favor, reduzca su selección.",
                     Alert.AlertType.WARNING);
             return;
         }
@@ -203,7 +187,8 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
 
     @FXML
     private void cancelar(ActionEvent evento) {
-        if (Utilidades.mostrarAlertaConfirmacion(TITULO_ASIGNACION, MENSAJE_CONFIRMAR_CANCELAR)) {
+        if (Utilidades.mostrarAlertaConfirmacion(TITULO_ASIGNACION,
+                "¿Está seguro que desea cancelar la asignación?")) {
             regresar();
         }
     }
@@ -225,7 +210,8 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
 
         try {
             residenciaDAO.registrarResidencias(idsEstudiantes, residencia, horarios);
-            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_EXITO,
+            Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
+                    "Los estudiantes han sido asignados al área exitosamente.",
                     Alert.AlertType.INFORMATION);
             regresar();
         } catch (IllegalArgumentException | IllegalStateException excepcion) {
@@ -253,7 +239,8 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
                     estudianteDAO.obtenerEstudiantesDisponiblesParaAreaClinica();
             tvEstudiantes.setItems(FXCollections.observableArrayList(disponibles));
             if (disponibles.isEmpty()) {
-                Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION, MENSAJE_SIN_ESTUDIANTES,
+                Utilidades.mostrarAlertaSimple(TITULO_ASIGNACION,
+                        "Actualmente no hay estudiantes sin área asignada disponibles.",
                         Alert.AlertType.INFORMATION);
             }
         } catch (RuntimeException excepcion) {
@@ -268,7 +255,9 @@ public class FXMLAsignacionAreaClinicaControlador implements Initializable {
 
     private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
-        Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
+        Utilidades.mostrarAlertaSimple("Error",
+                "No se pudo completar la acción. Error al intentar conectar con la base de "
+                + "datos. Por favor, inténtelo más tarde.",
                 Alert.AlertType.ERROR);
     }
 }

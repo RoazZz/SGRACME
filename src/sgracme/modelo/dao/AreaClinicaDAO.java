@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import sgracme.dominio.contrato.IAreaClinicaRepositorio;
+import sgracme.dominio.contrato.IAreaClinicaRepositorio;
+import sgracme.dominio.dto.AreaClinicaDTO;
+import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.AreaClinica;
 import sgracme.modelo.ConexionBD;
@@ -23,16 +26,30 @@ import sgracme.modelo.ConexionBD;
 public class AreaClinicaDAO implements IAreaClinicaRepositorio {
     private static final Logger REGISTRADOR = Logger.getLogger(AreaClinicaDAO.class.getName());
 
-    private static final String CONSULTAR_AREAS_CLINICAS =
-            "SELECT id_area_clinica, nombre, descripcion, limite_estudiantes, estado "
+    private static final String CONSULTAR_AREAS_CLINICAS
+            = "SELECT area_clinica.id_area_clinica, area_clinica.nombre, "
+            + "area_clinica.descripcion, area_clinica.limite_estudiantes, "
+            + "area_clinica.estado, "
+            + "GREATEST(area_clinica.limite_estudiantes "
+            + "- COUNT(DISTINCT residencia.id_estudiante), 0) AS cupo_disponible "
             + "FROM area_clinica "
-            + "ORDER BY nombre, id_area_clinica";
+            + "LEFT JOIN residencia "
+            + "ON residencia.id_area_clinica = area_clinica.id_area_clinica "
+            + "GROUP BY area_clinica.id_area_clinica "
+            + "ORDER BY area_clinica.nombre, area_clinica.id_area_clinica";
 
-    private static final String BUSCAR_AREAS_CLINICAS_POR_NOMBRE =
-            "SELECT id_area_clinica, nombre, descripcion, limite_estudiantes, estado "
+    private static final String BUSCAR_AREAS_CLINICAS_POR_NOMBRE
+            = "SELECT area_clinica.id_area_clinica, area_clinica.nombre, "
+            + "area_clinica.descripcion, area_clinica.limite_estudiantes, "
+            + "area_clinica.estado, "
+            + "GREATEST(area_clinica.limite_estudiantes "
+            + "- COUNT(DISTINCT residencia.id_estudiante), 0) AS cupo_disponible "
             + "FROM area_clinica "
-            + "WHERE LOCATE(?, nombre) > 0 "
-            + "ORDER BY nombre, id_area_clinica";
+            + "LEFT JOIN residencia "
+            + "ON residencia.id_area_clinica = area_clinica.id_area_clinica "
+            + "WHERE LOCATE(?, area_clinica.nombre) > 0 "
+            + "GROUP BY area_clinica.id_area_clinica "
+            + "ORDER BY area_clinica.nombre, area_clinica.id_area_clinica";
     
     private static final String CONSULTAR_AREA_CLINICA
             = "SELECT id_area_clinica, nombre, descripcion, limite_estudiantes, estado "
@@ -67,21 +84,13 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
     
 
     @Override
-    public List<AreaClinica> obtenerAreasClinicas() throws RuntimeException {
-        List<AreaClinica> areasClinicas = new ArrayList<>();
+    public List<AreaClinicaDTO> obtenerAreasClinicas() throws RuntimeException {
+        List<AreaClinicaDTO> areasClinicas = new ArrayList<>();
 
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia =
-                        conexion.prepareStatement(CONSULTAR_AREAS_CLINICAS);
-                ResultSet resultado = sentencia.executeQuery()) {
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentencia
+                = conexion.prepareStatement(CONSULTAR_AREAS_CLINICAS); ResultSet resultado = sentencia.executeQuery()) {
             while (resultado.next()) {
-                areasClinicas.add(new AreaClinica(
-                        resultado.getInt("id_area_clinica"),
-                        resultado.getString("nombre"),
-                        resultado.getString("descripcion"),
-                        resultado.getInt("limite_estudiantes"),
-                        Estado.obtenerPorValorBaseDatos(resultado.getString("estado"))
-                ));
+                areasClinicas.add(armarAreaClinicaConCupo(resultado));
             }
             return areasClinicas;
         } catch (SQLException excepcionSQL) {
@@ -91,24 +100,17 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
     }
 
     @Override
-    public List<AreaClinica> buscarAreasClinicasPorNombre(String nombre)
+    public List<AreaClinicaDTO> buscarAreasClinicasPorNombre(String nombre)
             throws RuntimeException {
-        List<AreaClinica> areasClinicas = new ArrayList<>();
+        List<AreaClinicaDTO> areasClinicas = new ArrayList<>();
 
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia =
-                        conexion.prepareStatement(BUSCAR_AREAS_CLINICAS_POR_NOMBRE)) {
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentencia
+                = conexion.prepareStatement(BUSCAR_AREAS_CLINICAS_POR_NOMBRE)) {
             sentencia.setString(1, nombre);
 
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
-                    areasClinicas.add(new AreaClinica(
-                            resultado.getInt("id_area_clinica"),
-                            resultado.getString("nombre"),
-                            resultado.getString("descripcion"),
-                            resultado.getInt("limite_estudiantes"),
-                            Estado.obtenerPorValorBaseDatos(resultado.getString("estado"))
-                    ));
+                    areasClinicas.add(armarAreaClinicaConCupo(resultado));
                 }
             }
             return areasClinicas;
@@ -117,6 +119,18 @@ public class AreaClinicaDAO implements IAreaClinicaRepositorio {
                     excepcionSQL);
             throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
         }
+    }
+
+    private AreaClinicaDTO armarAreaClinicaConCupo(ResultSet resultado) throws SQLException {
+        AreaClinica areaClinica = new AreaClinica(
+                resultado.getInt("id_area_clinica"),
+                resultado.getString("nombre"),
+                resultado.getString("descripcion"),
+                resultado.getInt("limite_estudiantes"),
+                Estado.obtenerPorValorBaseDatos(resultado.getString("estado"))
+        );
+
+        return new AreaClinicaDTO(areaClinica, resultado.getInt("cupo_disponible"));
     }
 
     @Override

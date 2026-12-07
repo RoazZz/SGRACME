@@ -12,14 +12,14 @@ import sgracme.dominio.dto.PersonalDTO;
 public interface IPersonalRepositorio {
 
     boolean isPersonalDuplicado(PersonalDTO personalDTO) throws RuntimeException;
+    
+    boolean isPersonalEditadoDuplicado(PersonalDTO personalDTO) throws RuntimeException;
 
     int registrarPersonal(PersonalDTO personalDTO) throws RuntimeException;
 
     PersonalDTO consultarPersonal(int idPersonal) throws RuntimeException;
 
     int actualizarPersonal(PersonalDTO personalDTO) throws RuntimeException;
-
-    boolean hasTutoradosAsignados(int idPersonal) throws RuntimeException;
 
     int inactivarPersonal(int idPersonal) throws RuntimeException;
 

@@ -6,55 +6,34 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox alignment="CENTER" prefHeight="420.0" prefWidth="600.0"
-      spacing="12.0" xmlns="http://javafx.com/javafx/8"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="sgracme.gui.controlador.FXMLMenuConsultasControlador">
+<VBox alignment="CENTER" prefHeight="420.0" prefWidth="600.0" spacing="12.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLMenuConsultasControlador">
 
     <padding>
-        <Insets top="24.0" bottom="24.0" left="24.0" right="24.0"/>
+        <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
     </padding>
 
     <children>
         <Label text="Menú de consultas">
             <font>
-                <Font size="22.0"/>
+                <Font size="22.0" />
             </font>
         </Label>
 
-        <Label text="Selecciona una opción"/>
+        <Label text="Selecciona una opción" />
 
-        <Button fx:id="btnConsultarEstudiantes"
-                text="Consultar estudiantes"
-                prefWidth="240.0" prefHeight="32.0"
-                onAction="#consultarEstudiantes"/>
+        <Button fx:id="btnConsultarEstudiantes" onAction="#consultarEstudiantes" prefHeight="32.0" prefWidth="240.0" text="Consultar estudiantes" />
 
-        <Button fx:id="btnConsultarCursos"
-                text="Consultar cursos"
-                prefWidth="240.0" prefHeight="32.0"
-                disable="true"/>
+        <Button fx:id="btnConsultarCursos" onAction="#consultarCursos" prefHeight="32.0" prefWidth="240.0" text="Consultar cursos" />
 
-        <Button fx:id="btnConsultarPersonal"
-                text="Consultar personal"
-                prefWidth="240.0" prefHeight="32.0"
-                onAction="#consultarPersonal"/>
+        <Button fx:id="btnConsultarPersonal" onAction="#consultarPersonal" prefHeight="32.0" prefWidth="240.0" text="Consultar personal" />
 
-        <Button fx:id="btnConsultarGuardias"
-                text="Consultar guardias"
-                prefWidth="240.0" prefHeight="32.0"
-                disable="true"/>
+        <Button fx:id="btnConsultarGuardias" disable="true" prefHeight="32.0" prefWidth="240.0" text="Consultar guardias" />
 
-        <Button fx:id="btnConsultarAreasClinicas"
-                text="Consultar áreas clínicas"
-                prefWidth="240.0" prefHeight="32.0"
-                onAction="#consultarAreasClinicas"/>
+        <Button fx:id="btnConsultarAreasClinicas" onAction="#consultarAreasClinicas" prefHeight="32.0" prefWidth="240.0" text="Consultar áreas clínicas" />
 
-        <Button fx:id="btnRegresar"
-                text="Regresar"
-                prefWidth="150.0" prefHeight="32.0"
-                onAction="#regresar">
+        <Button fx:id="btnRegresar" onAction="#regresar" prefHeight="32.0" prefWidth="150.0" text="Regresar">
             <VBox.margin>
-                <Insets top="12.0"/>
+                <Insets top="12.0" />
             </VBox.margin>
         </Button>
     </children>

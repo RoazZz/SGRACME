@@ -53,7 +53,7 @@
                 <Insets top="12" />
             </padding>
             <HBox alignment="CENTER_RIGHT" spacing="10">
-                <Button fx:id="btnRegresar" text="Regresar" />
+                <Button fx:id="btnRegresar" onAction="#cancelar" text="Regresar" />
                 <Button fx:id="btnEditarCurso" disable="true" onAction="#editarCurso" text="Editar curso" />
                 <Button fx:id="btnAsignarEstudiantes" disable="true" onAction="#asignarEstudiantes" text="Asignar estudiantes" />
             </HBox>

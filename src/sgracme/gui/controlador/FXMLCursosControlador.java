@@ -14,7 +14,6 @@ import java.util.ResourceBundle;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -76,8 +75,6 @@ public class FXMLCursosControlador implements Initializable {
         btnAsignarEstudiantes.disableProperty().bind(
                 tblCursos.getSelectionModel().selectedItemProperty().isNull());
 
-        btnEditarCurso.setOnAction(this::editarCurso);
-        btnAsignarEstudiantes.setOnAction(this::asignarEstudiantes);
         cargarCursos();
     }
     
@@ -100,7 +97,7 @@ public class FXMLCursosControlador implements Initializable {
 
             if (cursos.isEmpty()) {
                 Utilidades.mostrarAlertaSimple("Consultar cursos",
-                        "No se econtraron cursos",
+                        "No se encontraron cursos",
                         Alert.AlertType.INFORMATION);
             }
 
@@ -252,6 +249,22 @@ public class FXMLCursosControlador implements Initializable {
                     + "Por favor, inténtelo más tarde.",
                     Alert.AlertType.ERROR);
         }
+    }
+
+    @FXML
+    private void cancelar(ActionEvent event) {
+        boolean confirmar = Utilidades.mostrarAlertaConfirmacion(
+                "Consultar cursos",
+                "¿Está seguro de que desea cancelar y regresar al menú de consultas?");
+
+        if (confirmar) {
+            cerrarVentana();
+        }
+    }
+    
+    private void cerrarVentana() {
+        Stage escenario = (Stage) btnRegresar.getScene().getWindow();
+        escenario.close();
     }
 }
 

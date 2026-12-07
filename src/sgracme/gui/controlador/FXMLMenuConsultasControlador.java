@@ -133,4 +133,10 @@ public class FXMLMenuConsultasControlador implements Initializable {
         Stage escenario = (Stage) btnRegresar.getScene().getWindow();
         escenario.close();
     }
+
+    @FXML
+    private void consultarCursos(ActionEvent event) {
+        abrirVentana("FXMLCursos.fxml",
+                "SGRACME - Consultar cursos");
+    }
 }

@@ -121,7 +121,8 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
                 }
                 if (seleccion.size() > limite - cuposOcupados) {
                     throw new IllegalStateException(
-                            "El área clínica no tiene cupos suficientes.");
+                            "La cantidad de estudiantes seleccionados excede el cupo "
+                            + "disponible del área. Por favor, reduzca su selección.");
                 }
 
                 try (PreparedStatement sentenciaRegistrados =
@@ -131,8 +132,8 @@ public class ResidenciaDAO implements IResidenciaRepositorio {
                         int idEstudiante = resultado.getInt("id_estudiante");
                         if (seleccion.contains(idEstudiante)) {
                             throw new IllegalStateException(
-                                    "Ya tiene un área asignada el estudiante con ID "
-                                            + idEstudiante + ".");
+                                    "Uno de los estudiantes seleccionados ya tiene un "
+                                    + "área asignada.");
                         }
                     }
                 }

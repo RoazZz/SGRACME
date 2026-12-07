@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.AnchorPane?>
+
+<AnchorPane xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1"
+            prefHeight="470.0" prefWidth="760.0" styleClass="pantalla"
+            fx:controller="sgracme.gui.controlador.FXMLConsultaEstudianteControlador">
+    <children>
+        <Label alignment="CENTER" layoutX="40.0" layoutY="20.0" prefHeight="32.0" prefWidth="680.0" text="Estudiantes" styleClass="titulo" />
+        <Label layoutX="40.0" layoutY="66.0" text="Matrícula" />
+        <TextField fx:id="tfMatricula" layoutX="40.0" layoutY="86.0" prefHeight="30.0" prefWidth="330.0" promptText="Escribe la matrícula o parte de ella..." />
+        <Button layoutX="380.0" layoutY="86.0" mnemonicParsing="false" onAction="#buscar" prefHeight="30.0" prefWidth="100.0" text="Buscar" />
+        <Label layoutX="500.0" layoutY="66.0" text="Área clínica" />
+        <ComboBox fx:id="cbArea" layoutX="500.0" layoutY="86.0" prefHeight="30.0" prefWidth="150.0" />
+        <Button fx:id="btnFiltrar" layoutX="660.0" layoutY="86.0" mnemonicParsing="false" onAction="#filtrar" prefHeight="30.0" prefWidth="60.0" text="Filtrar" />
+        <Label fx:id="lblSinFiltros" layoutX="500.0" layoutY="120.0" text="Sin filtros disponibles" textFill="GRAY" visible="false" />
+        <TableView fx:id="tvEstudiantes" layoutX="40.0" layoutY="150.0" prefHeight="250.0" prefWidth="680.0">
+            <columns>
+                <TableColumn fx:id="colMatricula" prefWidth="100.0" text="Matrícula" />
+                <TableColumn fx:id="colNombre" prefWidth="170.0" text="Nombre completo" />
+                <TableColumn fx:id="colCorreo" prefWidth="150.0" text="Correo" />
+                <TableColumn fx:id="colArea" prefWidth="110.0" text="Área clínica" />
+                <TableColumn fx:id="colTutor" prefWidth="150.0" text="Tutor" />
+            </columns>
+        </TableView>
+        <Button fx:id="btnAsistenciaExtemporanea" layoutX="150.0" layoutY="415.0" mnemonicParsing="false" onAction="#registrarAsistenciaExtemporanea" prefHeight="32.0" prefWidth="230.0" text="Poner asistencia extemporánea" />
+        <Button layoutX="400.0" layoutY="415.0" mnemonicParsing="false" onAction="#regresar" prefHeight="32.0" prefWidth="120.0" text="Regresar" />
+        <Button fx:id="btnEditar" layoutX="540.0" layoutY="415.0" mnemonicParsing="false" onAction="#editar" prefHeight="32.0" prefWidth="140.0" text="Editar estudiante" />
+    </children>
+</AnchorPane>

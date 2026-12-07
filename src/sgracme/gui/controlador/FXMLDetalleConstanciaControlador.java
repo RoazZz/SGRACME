@@ -27,11 +27,17 @@ import sgracme.utilidad.Utilidades;
 public class FXMLDetalleConstanciaControlador {
 
     private static final String TITULO = "Generar constancia";
+    private static final String TITULO_VALIDACION = "Validar constancia";
+
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLDetalleConstanciaControlador.class.getName());
 
     @FXML private Button btnCancelar;
     @FXML private Button btnGenerar;
+    @FXML private Button btnValidar;
+    @FXML private Button btnNoValidar;
+    @FXML private Label lblEtiquetaEstado;
+    @FXML private Label lblEstado;
     @FXML private Label lblEstudiante;
     @FXML private Label lblMatricula;
     @FXML private Label lblCodigo;
@@ -49,20 +55,69 @@ public class FXMLDetalleConstanciaControlador {
 
     @FXML
     private void initialize() {
-        colFecha.setCellValueFactory(new PropertyValueFactory<>("fecha"));
-        colInicio.setCellValueFactory(new PropertyValueFactory<>("horaInicio"));
-        colFin.setCellValueFactory(new PropertyValueFactory<>("horaFin"));
-        colEntrada.setCellValueFactory(new PropertyValueFactory<>("horaEntrada"));
-        colSalida.setCellValueFactory(new PropertyValueFactory<>("horaSalida"));
-        colResultado.setCellValueFactory(new PropertyValueFactory<>("resultado"));
-        tblSesiones.setPlaceholder(new Label("No hay sesiones programadas en el periodo."));
+        colFecha.setCellValueFactory(
+                new PropertyValueFactory<>("fecha"));
+        colInicio.setCellValueFactory(
+                new PropertyValueFactory<>("horaInicio"));
+        colFin.setCellValueFactory(
+                new PropertyValueFactory<>("horaFin"));
+        colEntrada.setCellValueFactory(
+                new PropertyValueFactory<>("horaEntrada"));
+        colSalida.setCellValueFactory(
+                new PropertyValueFactory<>("horaSalida"));
+        colResultado.setCellValueFactory(
+                new PropertyValueFactory<>("resultado"));
+
+        tblSesiones.setPlaceholder(
+                new Label("No hay sesiones programadas en el periodo."));
+
         btnGenerar.setDisable(true);
         btnCancelar.setOnAction(evento -> cerrarVentana());
     }
 
-    public void inicializarGeneracion(ConstanciaDM constanciaDM, DetalleConstanciaDTO detalle) {
+    public void inicializarGeneracion(ConstanciaDM constanciaDM,
+            DetalleConstanciaDTO detalle) {
+
+        mostrarDetalle(detalle);
+
+        btnGenerar.setOnAction(evento -> generar(constanciaDM,
+                detalle.getDatosInscripcion(), detalle.getCurso()));
+
+        btnGenerar.setDisable(false);
+    }
+
+    public void inicializarValidacion(ConstanciaDM constanciaDM,
+            DetalleConstanciaDTO detalle, int idConstancia) {
+
+        mostrarDetalle(detalle);
+
+        btnGenerar.setVisible(false);
+        btnGenerar.setManaged(false);
+
+        lblEtiquetaEstado.setVisible(true);
+        lblEtiquetaEstado.setManaged(true);
+
+        lblEstado.setVisible(true);
+        lblEstado.setManaged(true);
+        lblEstado.setText("Pendiente");
+
+        btnValidar.setVisible(true);
+        btnValidar.setManaged(true);
+
+        btnNoValidar.setVisible(true);
+        btnNoValidar.setManaged(true);
+
+        btnValidar.setOnAction(evento ->
+                validar(constanciaDM, idConstancia, true));
+
+        btnNoValidar.setOnAction(evento ->
+                validar(constanciaDM, idConstancia, false));
+    }
+
+    private void mostrarDetalle(DetalleConstanciaDTO detalle) {
         InscripcionEstudianteDTO datos = detalle.getDatosInscripcion();
         Curso curso = detalle.getCurso();
+
         lblEstudiante.setText(datos.getNombreCompleto());
         lblMatricula.setText(datos.getMatricula());
         lblCodigo.setText(curso.getCodigo());
@@ -70,35 +125,92 @@ public class FXMLDetalleConstanciaControlador {
         lblCreditos.setText(String.valueOf(curso.getCreditos()));
         lblCapacitador.setText(curso.getCapacitador());
         lblPeriodo.setText(curso.getFechaInicio() + " al " + curso.getFechaFin());
+
         tblSesiones.getItems().setAll(detalle.getSesiones());
-        btnGenerar.setOnAction(evento -> generar(constanciaDM, datos, curso));
-        btnGenerar.setDisable(false);
     }
 
-    private void generar(ConstanciaDM constanciaDM, InscripcionEstudianteDTO datos, Curso curso) {
-        String pregunta = "¿Desea generar la constancia de " + datos.getNombreCompleto()
+    private void generar(ConstanciaDM constanciaDM,
+            InscripcionEstudianteDTO datos, Curso curso) {
+
+        String pregunta = "¿Desea generar la constancia de "
+                + datos.getNombreCompleto()
                 + " para el curso " + curso.getNombre() + "?";
+
         if (!Utilidades.mostrarAlertaConfirmacion(TITULO, pregunta)) {
             return;
         }
+
         try {
             if (!constanciaDM.generarConstancia(datos.getIdInscripcion())) {
-                Utilidades.mostrarAlertaSimple(TITULO, "No se pudo registrar la constancia.",
+                Utilidades.mostrarAlertaSimple(TITULO,
+                        "No se pudo registrar la constancia.",
                         Alert.AlertType.ERROR);
                 return;
             }
+
         } catch (IllegalArgumentException | IllegalStateException excepcion) {
-            Utilidades.mostrarAlertaSimple(TITULO, excepcion.getMessage(), Alert.AlertType.WARNING);
+            Utilidades.mostrarAlertaSimple(TITULO, excepcion.getMessage(),
+                    Alert.AlertType.WARNING);
             return;
+
         } catch (RuntimeException excepcion) {
-            REGISTRADOR.log(Level.SEVERE, "Error al registrar la constancia.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO, "No se pudo registrar la constancia.",
+            REGISTRADOR.log(Level.SEVERE,
+                    "Error al registrar la constancia.", excepcion);
+
+            Utilidades.mostrarAlertaSimple(TITULO,
+                    "No se pudo registrar la constancia.",
                     Alert.AlertType.ERROR);
             return;
         }
 
         Utilidades.mostrarAlertaSimple(TITULO,
-                "La constancia se generó y quedó pendiente de validación.", Alert.AlertType.INFORMATION);
+                "La constancia se generó y quedó pendiente de validación.",
+                Alert.AlertType.INFORMATION);
+
+        cerrarVentana();
+    }
+
+    private void validar(ConstanciaDM constanciaDM,
+            int idConstancia, boolean validada) {
+
+        String estado = validada ? "validada" : "no validada";
+
+        String pregunta = "¿Desea registrar como " + estado
+                + " la constancia de " + lblEstudiante.getText()
+                + " para el curso " + lblCurso.getText() + "?";
+
+        if (!Utilidades.mostrarAlertaConfirmacion(
+                TITULO_VALIDACION, pregunta)) {
+            return;
+        }
+
+        try {
+            if (!constanciaDM.validarConstancia(idConstancia, validada)) {
+                Utilidades.mostrarAlertaSimple(TITULO_VALIDACION,
+                        "No se pudo actualizar el estado de la constancia.",
+                        Alert.AlertType.ERROR);
+                return;
+            }
+
+        } catch (IllegalArgumentException | IllegalStateException excepcion) {
+            Utilidades.mostrarAlertaSimple(TITULO_VALIDACION,
+                    excepcion.getMessage(), Alert.AlertType.WARNING);
+            return;
+
+        } catch (RuntimeException excepcion) {
+            REGISTRADOR.log(Level.SEVERE,
+                    "Error al registrar la validación.", excepcion);
+
+            Utilidades.mostrarAlertaSimple(TITULO_VALIDACION,
+                    "No se pudo actualizar el estado de la constancia.",
+                    Alert.AlertType.ERROR);
+            return;
+        }
+
+        Utilidades.mostrarAlertaSimple(TITULO_VALIDACION,
+                "La constancia quedó registrada como " + estado + ".",
+                Alert.AlertType.INFORMATION);
+
         cerrarVentana();
     }
 

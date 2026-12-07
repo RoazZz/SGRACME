@@ -35,6 +35,20 @@ public class CursoDAO implements ICursoRepositorio {
             "SELECT id_curso, codigo, nombre, descripcion, creditos, limite_estudiantes, " +
             "fecha_inicio, capacitador, fecha_fin, estado " +
             "FROM curso";
+    
+    private static final String CONSULTAR_CURSOS_ACTIVOS =
+            "SELECT id_curso, codigo, nombre, descripcion, creditos, limite_estudiantes, "
+            + "fecha_inicio, capacitador, fecha_fin, estado "
+            + "FROM curso "
+            + "WHERE estado = ? "
+            + "ORDER BY nombre, id_curso";
+
+    private static final String BUSCAR_CURSOS_ACTIVOS_POR_NOMBRE =
+            "SELECT id_curso, codigo, nombre, descripcion, creditos, limite_estudiantes, "
+            + "fecha_inicio, capacitador, fecha_fin, estado "
+            + "FROM curso "
+            + "WHERE estado = ? AND LOCATE(?, nombre) > 0 "
+            + "ORDER BY nombre, id_curso";
 
     private static final String ORDENAR_CURSOS = " ORDER BY nombre, id_curso";
 
@@ -70,16 +84,74 @@ public class CursoDAO implements ICursoRepositorio {
             throw new RuntimeException("Error al consultar los cursos.", excepcionSQL);
         }
     }
+    
+    @Override
+    public List<Curso> obtenerCursosActivos() throws RuntimeException {
+
+        List<Curso> cursos = new ArrayList<>();
+
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentencia
+                = conexion.prepareStatement(CONSULTAR_CURSOS_ACTIVOS)) {
+
+            sentencia.setString(1, Estado.ACTIVO.getValorBaseDatos());
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                while (resultado.next()) {
+                    Curso curso = new Curso();
+
+                    curso.setIdCurso(resultado.getInt("id_curso"));
+                    curso.setCodigo(resultado.getString("codigo"));
+                    curso.setNombre(resultado.getString("nombre"));
+                    curso.setDescripcion(resultado.getString("descripcion"));
+                    curso.setCreditos(resultado.getInt("creditos"));
+                    curso.setLimiteEstudiantes(resultado.getInt("limite_estudiantes"));
+                    curso.setFechaInicio(resultado.getDate("fecha_inicio").toLocalDate());
+                    curso.setCapacitador(resultado.getString("capacitador"));
+                    curso.setFechaFin(resultado.getDate("fecha_fin").toLocalDate());
+                    curso.setEstado(Estado.obtenerPorValorBaseDatos(resultado.getString("estado")));
+                    cursos.add(curso);
+                }
+            }
+            return cursos;
+            
+        } catch (SQLException excepcionSQL) {
+            throw new RuntimeException("Error al consultar los cursos activos.", excepcionSQL);
+        }
+    }
 
     @Override
-    public List<Curso> buscarCursosPorNombre(String nombre) throws RuntimeException {
-        String consulta = CONSULTAR_CURSOS + " WHERE LOCATE(?, nombre) > 0" + ORDENAR_CURSOS;
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
-            sentencia.setString(1, nombre);
-            return leerCursos(sentencia);
+    public List<Curso> buscarCursosActivosPorNombre(String nombre) throws RuntimeException {
+
+        List<Curso> cursos = new ArrayList<>();
+
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentencia
+                = conexion.prepareStatement(BUSCAR_CURSOS_ACTIVOS_POR_NOMBRE)) {
+
+            sentencia.setString(1, Estado.ACTIVO.getValorBaseDatos());
+            sentencia.setString(2, nombre);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                while (resultado.next()) {
+                    Curso curso = new Curso();
+
+                    curso.setIdCurso(resultado.getInt("id_curso"));
+                    curso.setCodigo(resultado.getString("codigo"));
+                    curso.setNombre(resultado.getString("nombre"));
+                    curso.setDescripcion(resultado.getString("descripcion"));
+                    curso.setCreditos(resultado.getInt("creditos"));
+                    curso.setLimiteEstudiantes(resultado.getInt("limite_estudiantes"));
+                    curso.setFechaInicio(resultado.getDate("fecha_inicio").toLocalDate());
+                    curso.setCapacitador(resultado.getString("capacitador"));
+                    curso.setFechaFin(resultado.getDate("fecha_fin").toLocalDate());
+                    curso.setEstado(Estado.obtenerPorValorBaseDatos(resultado.getString("estado")));
+                    cursos.add(curso);
+                }
+            }
+
+            return cursos;
+
         } catch (SQLException excepcionSQL) {
-            throw new RuntimeException("Error al buscar los cursos.", excepcionSQL);
+            throw new RuntimeException("Error al buscar cursos activos.", excepcionSQL);
         }
     }
 

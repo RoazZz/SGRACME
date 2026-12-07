@@ -32,28 +32,6 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLMenuPrincipalControlador.class.getName());
 
-    private static final String VISTA_INICIO_SESION = "/sgracme/gui/vista/FXMLInicioSesion.fxml";
-    private static final String VISTA_REGISTRO_ESTUDIANTE =
-            "/sgracme/gui/vista/FXMLRegistroEstudiante.fxml";
-    private static final String VISTA_BUSQUEDA_ESTUDIANTE =
-            "/sgracme/gui/vista/FXMLBusquedaEstudiante.fxml";
-    private static final String TITULO_INICIO_SESION = "SGRACME - Inicio de sesión";
-    private static final String TITULO_REGISTRO_ESTUDIANTE =
-            "SGRACME - Registro de estudiante";
-    private static final String TITULO_BUSQUEDA_ESTUDIANTE = "SGRACME - Buscar estudiante";
-    private static final String VISTA_CONSULTA_AREA_CLINICA =
-            "/sgracme/gui/vista/FXMLConsultaAreaClinica.fxml";
-    private static final String TITULO_AREAS_CLINICAS = "SGRACME - Áreas clínicas";
-    private static final String VISTA_REGISTRO_ASISTENCIA =
-            "/sgracme/gui/vista/FXMLRegistroAsistencia.fxml";
-    private static final String TITULO_REGISTRO_ASISTENCIA =
-            "SGRACME - Registro de asistencia";
-    private static final String VISTA_HORARIO_GENERAL =
-            "/sgracme/gui/vista/FXMLHorarioGeneral.fxml";
-    private static final String TITULO_HORARIO_GENERAL = "SGRACME - Horario general";
-    private static final String TITULO_ERROR = "Error";
-    private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir la pantalla de inicio de sesión. Por favor, inténtelo más tarde.";
     private static final String FORMATO_BIENVENIDA = "Bienvenido, %s";
     private static final String FORMATO_ROL = "Rol: %s";
 
@@ -99,27 +77,32 @@ public class FXMLMenuPrincipalControlador implements Initializable {
 
     @FXML
     private void registrarEstudiante(ActionEvent evento) {
-        abrirVentana(VISTA_REGISTRO_ESTUDIANTE, TITULO_REGISTRO_ESTUDIANTE);
+        abrirVentana("/sgracme/gui/vista/FXMLRegistroEstudiante.fxml",
+                "SGRACME - Registro de estudiante");
     }
 
     @FXML
     private void editarEstudiante(ActionEvent evento) {
-        abrirVentana(VISTA_BUSQUEDA_ESTUDIANTE, TITULO_BUSQUEDA_ESTUDIANTE);
+        abrirVentana("/sgracme/gui/vista/FXMLBusquedaEstudiante.fxml",
+                "SGRACME - Buscar estudiante");
     }
 
     @FXML
     private void consultarAreasClinicas(ActionEvent evento) {
-        abrirVentana(VISTA_CONSULTA_AREA_CLINICA, TITULO_AREAS_CLINICAS);
+        abrirVentana("/sgracme/gui/vista/FXMLConsultaAreaClinica.fxml",
+                "SGRACME - Áreas clínicas");
     }
 
     @FXML
     private void registrarAsistencia(ActionEvent evento) {
-        abrirVentana(VISTA_REGISTRO_ASISTENCIA, TITULO_REGISTRO_ASISTENCIA);
+        abrirVentana("/sgracme/gui/vista/FXMLRegistroAsistencia.fxml",
+                "SGRACME - Registro de asistencia");
     }
 
     @FXML
     private void consultarHorario(ActionEvent evento) {
-        abrirVentana(VISTA_HORARIO_GENERAL, TITULO_HORARIO_GENERAL);
+        abrirVentana("/sgracme/gui/vista/FXMLHorarioGeneral.fxml",
+                "SGRACME - Horario general");
     }
 
     private void abrirVentana(String rutaDeLaVista, String titulo) {
@@ -133,7 +116,7 @@ public class FXMLMenuPrincipalControlador implements Initializable {
         } catch (IOException excepcionEntradaSalida) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo abrir la pantalla " + titulo,
                     excepcionEntradaSalida);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+            Utilidades.mostrarAlertaSimple("Error",
                     "No se pudo abrir la pantalla. Por favor, inténtelo más tarde.",
                     Alert.AlertType.ERROR);
         }
@@ -148,14 +131,16 @@ public class FXMLMenuPrincipalControlador implements Initializable {
     private void cerrarSesion(ActionEvent evento) {
         Sesion.cerrarSesion();
         try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_INICIO_SESION));
+            Parent vista = FXMLLoader.load(
+                    getClass().getResource("/sgracme/gui/vista/FXMLInicioSesion.fxml"));
             Stage escenario = (Stage) btnCerrarSesion.getScene().getWindow();
             escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_INICIO_SESION);
+            escenario.setTitle("SGRACME - Inicio de sesión");
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el inicio de sesión.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
-                    Alert.AlertType.ERROR);
+            Utilidades.mostrarAlertaSimple("Error",
+                    "No se pudo abrir la pantalla de inicio de sesión. Por favor, inténtelo "
+                    + "más tarde.", Alert.AlertType.ERROR);
         }
     }
 }

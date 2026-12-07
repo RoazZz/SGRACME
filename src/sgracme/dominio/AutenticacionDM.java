@@ -22,7 +22,6 @@ public class AutenticacionDM {
     private static final int MINUTOS_DE_BLOQUEO = 5;
     private static final int SIN_INTENTOS_FALLIDOS = 0;
 
-    private static final String MENSAJE_CAMPOS_VACIOS = "Faltan campos por llenar.";
     private static final String MENSAJE_BLOQUEO =
             "Credenciales incorrectas. Ha superado el límite de intentos, vuelva a "
             + "intentarlo después de %d minutos.";
@@ -74,7 +73,7 @@ public class AutenticacionDM {
     private void validarCamposObligatorios(String nombreUsuario, String contrasenia) {
         if (nombreUsuario == null || nombreUsuario.trim().isEmpty()
                 || contrasenia == null || contrasenia.isEmpty()) {
-            throw new IllegalArgumentException(MENSAJE_CAMPOS_VACIOS);
+            throw new IllegalArgumentException("Faltan campos por llenar.");
         }
     }
 

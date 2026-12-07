@@ -35,17 +35,10 @@ public class FXMLInicioSesionControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLInicioSesionControlador.class.getName());
 
-    private static final String VISTA_MENU_PRINCIPAL = "/sgracme/gui/vista/FXMLMenuPrincipal.fxml";
-    private static final String TITULO_MENU_PRINCIPAL = "SGRACME - Menú principal";
+   
     private static final String TITULO_INICIO_SESION = "Inicio de sesión";
     private static final String TITULO_ERROR = "Error";
-    private static final String MENSAJE_ERROR_BASE_DATOS =
-            "Error al intentar conectar con la base de datos. Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir el menú principal. Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_CREDENCIALES_INVALIDAS =
-            "El usuario o contraseña son incorrectos. Vuelva a intentarlo.";
-    private static final String FORMATO_BIENVENIDA = "Bienvenido %s";
+    
 
     @FXML
     private TextField tfNombreUsuario;
@@ -86,20 +79,23 @@ public class FXMLInicioSesionControlador implements Initializable {
             bloquearInicioDeSesion(excepcion.getMessage());
         } catch (RuntimeException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "Falló la consulta de autenticación.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
-                    Alert.AlertType.ERROR);
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+                    "Error al intentar conectar con la base de datos. Por favor, inténtelo "
+                    + "más tarde.", Alert.AlertType.ERROR);
         }
     }
 
     private void irAlMenuPrincipal() {
         try {
-            Parent vista = FXMLLoader.load(getClass().getResource(VISTA_MENU_PRINCIPAL));
+            Parent vista = FXMLLoader.load(
+                    getClass().getResource("/sgracme/gui/vista/FXMLMenuPrincipal.fxml"));
             Stage escenario = (Stage) btnIniciarSesion.getScene().getWindow();
             escenario.setScene(new Scene(vista));
-            escenario.setTitle(TITULO_MENU_PRINCIPAL);
+            escenario.setTitle("SGRACME - Menú principal");
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar el menú principal.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+                    "No se pudo abrir el menú principal. Por favor, inténtelo más tarde.",
                     Alert.AlertType.ERROR);
         }
     }
@@ -112,14 +108,15 @@ public class FXMLInicioSesionControlador implements Initializable {
     private void darLaBienvenida(SesionUsuario usuario) {
         Sesion.iniciarSesion(usuario);
         Utilidades.mostrarAlertaSimple(TITULO_INICIO_SESION,
-                String.format(FORMATO_BIENVENIDA, usuario.getNombreCompleto()),
+                String.format("Bienvenido %s", usuario.getNombreCompleto()),
                 Alert.AlertType.INFORMATION);
         irAlMenuPrincipal();
     }
 
     private void mostrarCredencialesInvalidas() {
         pfContrasenia.clear();
-        Utilidades.mostrarAlertaSimple(TITULO_INICIO_SESION, MENSAJE_CREDENCIALES_INVALIDAS,
+        Utilidades.mostrarAlertaSimple(TITULO_INICIO_SESION,
+                "El usuario o contraseña son incorrectos. Vuelva a intentarlo.",
                 Alert.AlertType.WARNING);
     }
 

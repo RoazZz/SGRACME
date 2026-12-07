@@ -47,9 +47,7 @@ public class EstudianteDM {
     private static final List<String> GENEROS =
             Arrays.asList("Masculino", "Femenino", "Otro");
 
-    private static final String MENSAJE_ROL_INEXISTENTE =
-            "No existe el rol de estudiante en la base de datos. Acuda con el coordinador.";
-
+    
     private final IRolRepositorio rolDAO = new RolDAO();
     private final IEstudianteRepositorio estudianteRepositorio;
     private final ITutorRepositorio tutorRepositorio;
@@ -72,7 +70,8 @@ public class EstudianteDM {
             throws RuntimeException {
         Optional<Rol> rol = rolDAO.obtenerRolPorNombre(Rol.NOMBRE_ESTUDIANTE);
         if (!rol.isPresent()) {
-            throw new IllegalStateException(MENSAJE_ROL_INEXISTENTE);
+            throw new IllegalStateException("No existe el rol de estudiante en la base de "
+                    + "datos. Acuda con el coordinador.");
         }
 
         Usuario cuenta = new Usuario();

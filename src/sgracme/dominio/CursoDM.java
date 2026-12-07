@@ -17,8 +17,9 @@ import sgracme.dominio.pojo.HorarioCurso;
 import sgracme.utilidad.FechaHoraSistema;
 
 /**
- * Aplica las reglas de negocio del registro, edición y conclusión de cursos.
+ * Aplica las reglas de negocio del registro, consulta, edición y conclusión de cursos.
  *
+ * @autor Angel de Jesús Rodríguez Espinosa
  * @author Alejandro González Lara
  */
 public class CursoDM {
@@ -155,5 +156,18 @@ public class CursoDM {
     private LocalDate primeraFecha(LocalDate inicio, DiaSemana dia) {
         // DiaSemana está ordenado de lunes a domingo, igual que DayOfWeek.
         return inicio.with(TemporalAdjusters.nextOrSame(DayOfWeek.of(dia.ordinal() + 1)));
+    }
+    
+    public List<Curso> obtenerCursosActivos() throws RuntimeException {
+        return contrato.obtenerCursosActivos();
+    }
+
+    public List<Curso> buscarCursosActivosPorNombre(String nombre) throws RuntimeException {
+
+        if (nombre == null || nombre.trim().isEmpty()) {
+            return obtenerCursosActivos();
+        }
+
+        return contrato.buscarCursosActivosPorNombre(nombre.trim());
     }
 }

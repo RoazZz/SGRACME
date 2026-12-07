@@ -72,6 +72,14 @@ public class FXMLMenuRegistrosControlador implements Initializable {
         boton.setManaged(visible);
     }
 
+    private boolean esCoordinador() {
+        SesionUsuario usuario = Sesion.getUsuarioAutenticado();
+
+        return usuario != null
+                && usuario.isActivo()
+                && Rol.NOMBRE_COORDINADOR.equals(usuario.getNombreRol());
+    }
+    
     private boolean esPersonalDeGestion() {
         SesionUsuario usuario = Sesion.getUsuarioAutenticado();
 
@@ -148,5 +156,18 @@ public class FXMLMenuRegistrosControlador implements Initializable {
     private void regresar(ActionEvent evento) {
         Stage escenario = (Stage) btnRegresar.getScene().getWindow();
         escenario.close();
+    }
+
+    @FXML
+    private void registrarPersonal(ActionEvent event) {
+        if (!esCoordinador()) {
+            Utilidades.mostrarAlertaSimple("Acceso denegado",
+                    "No tienes permiso para realizar esta operación.",
+                    Alert.AlertType.WARNING);
+            return;
+        }
+
+        abrirVentana("FXMLRegistroPersonal.fxml",
+                "SGRACME - Registrar personal");
     }
 }

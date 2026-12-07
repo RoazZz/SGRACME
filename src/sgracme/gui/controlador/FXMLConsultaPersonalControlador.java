@@ -90,9 +90,7 @@ public class FXMLConsultaPersonalControlador implements Initializable {
         btnFiltrar.setOnAction(this::filtrar);
         btnRegresar.setOnAction(this::regresar);
         btnAsignarEstudiantes.setOnAction(this::asignarEstudiantes);
-
-        // La edición se conectará cuando esté disponible la pantalla del CU-16.
-        btnEditarPersonal.setDisable(true);
+        
         SesionUsuario usuario = Sesion.getUsuarioAutenticado();
         boolean esCoordinador = usuario != null && usuario.isActivo()
                 && Rol.NOMBRE_COORDINADOR.equals(usuario.getNombreRol());
@@ -164,8 +162,10 @@ public class FXMLConsultaPersonalControlador implements Initializable {
     private void actualizarAcciones(PersonalConsultaDTO seleccion) {
         boolean esTutor = seleccion != null && seleccion.getIdTutor() != null
                 && Rol.NOMBRE_TUTOR.equals(seleccion.getNombreRol());
+        boolean esPersonal = seleccion != null && seleccion.getIdPersonal() != null;
 
         btnAsignarEstudiantes.setDisable(!esTutor);
+        btnEditarPersonal.setDisable(!esPersonal);
     }
 
     @FXML
@@ -230,4 +230,48 @@ public class FXMLConsultaPersonalControlador implements Initializable {
             escenario.close();
         }
     }
+    
+        @FXML
+    private void editarPersonal(ActionEvent evento) {
+        PersonalConsultaDTO seleccionado = tblPersonal.getSelectionModel().getSelectedItem();
+
+        if (seleccionado == null || seleccionado.getIdPersonal() == null) {
+            Utilidades.mostrarAlertaSimple(TITULO_CONSULTA,
+                    "Selecciona un registro de personal de la tabla.", Alert.AlertType.WARNING);
+            return;
+        }
+
+        try {
+            FXMLLoader cargador = new FXMLLoader(getClass().getResource(
+                    "/sgracme/gui/vista/FXMLEdicionPersonal.fxml"));
+
+            Parent vista = cargador.load();
+            FXMLEdicionPersonalControlador controlador = cargador.getController();
+            if (!controlador.inicializarValores(seleccionado.getIdPersonal())) {
+                return;
+            }
+
+            Stage escenario = new Stage();
+            escenario.initOwner(btnEditarPersonal.getScene().getWindow());
+            escenario.initModality(Modality.APPLICATION_MODAL);
+            escenario.setTitle("SGRACME - Editar personal");
+            escenario.setScene(new Scene(vista));
+            escenario.getScene().getStylesheets().addAll(
+                    btnEditarPersonal.getScene().getStylesheets());
+            escenario.showAndWait();
+
+            cargarPersonal();
+
+        } catch (IllegalArgumentException | IllegalStateException excepcion) {
+            Utilidades.mostrarAlertaSimple(TITULO_CONSULTA, excepcion.getMessage(),
+                    Alert.AlertType.WARNING);
+            cargarPersonal();
+
+        } catch (IOException | RuntimeException excepcion) {
+            REGISTRADOR.log(Level.SEVERE, "Falló la apertura de la edición de personal.", excepcion);
+            Utilidades.mostrarAlertaSimple("Error",
+                    "No se pudo iniciar la edición. Por favor, inténtelo más tarde.",
+                    Alert.AlertType.ERROR);
+        }
+    }  
 }

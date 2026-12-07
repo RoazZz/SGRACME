@@ -61,6 +61,12 @@ public class GuardiaDAO implements IGuardiaRepositorio {
             + "FROM guardia "
             + "WHERE id_guardia = ?";
 
+    private static final String CONSULTAR_GUARDIA_ACTIVA_POR_ID =
+            "SELECT id_guardia, tipo, estado, fecha_inicio, fecha_fin "
+            + "FROM guardia "
+            + "WHERE id_guardia = ? "
+            + "AND estado = 'activo'";
+    
     private static final String CONSULTAR_HORARIOS_POR_GUARDIA =
             "SELECT id_horario_guardia, dia_semana, hora_inicio, hora_fin, id_guardia "
             + "FROM horario_guardia "
@@ -181,7 +187,7 @@ public class GuardiaDAO implements IGuardiaRepositorio {
         
         try (Connection conexion = ConexionBD.obtenerConexion();
                 PreparedStatement sentenciaConsultarGuardia =
-                conexion.prepareStatement(CONSULTAR_GUARDIA_POR_ID)) {
+                conexion.prepareStatement(CONSULTAR_GUARDIA_ACTIVA_POR_ID)) {
 
             sentenciaConsultarGuardia.setInt(1, idGuardia);
 

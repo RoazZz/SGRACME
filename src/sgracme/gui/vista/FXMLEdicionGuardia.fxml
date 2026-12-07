@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1"
+            prefWidth="850" prefHeight="600" styleClass="pantalla" fx:controller="sgracme.gui.controlador.FXMLEdicionGuardiaControlador">
+    <padding>
+        <Insets top="18" right="20" bottom="18" left="20"/>
+    </padding>
+    <top>
+        <VBox spacing="6">
+            <padding>
+                <Insets bottom="12"/>
+            </padding>
+            <Label fx:id="lblTitulo" text="Editar guardia" styleClass="titulo"/>
+        </VBox>
+    </top>
+    <center>
+        <VBox spacing="8">
+            <Label text="Tipo de guardia"/>
+            <TextField fx:id="txtTipo"/>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <VBox spacing="6" HBox.hgrow="ALWAYS">
+                    <Label text="Fecha de inicio"/>
+                    <DatePicker fx:id="dpInicio" maxWidth="1.7976931348623157E308"/>
+                </VBox>
+                <VBox spacing="6" HBox.hgrow="ALWAYS">
+                    <Label text="Fecha de fin"/>
+                    <DatePicker fx:id="dpFin" maxWidth="1.7976931348623157E308"/>
+                </VBox>
+            </HBox>
+
+            <Label text="Horarios de guardia"/>
+            <TableView fx:id="tblHorarios" prefHeight="300" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colDiaSemana" text="Día de la semana" prefWidth="280"/>
+                    <TableColumn fx:id="colHoraEntrada" text="Hora de entrada" prefWidth="250"/>
+                    <TableColumn fx:id="colHoraSalida" text="Hora de salida" prefWidth="250"/>
+                </columns>
+            </TableView>
+        </VBox>
+    </center>
+    <bottom>
+        <VBox>
+            <padding>
+                <Insets top="12"/>
+            </padding>
+            <HBox alignment="CENTER_RIGHT" spacing="10">
+                <Button fx:id="btnEliminarGuardia" text="Eliminar guardia"/>
+                <Button fx:id="btnCancelar" text="Cancelar"/>
+                <Button fx:id="btnGuardar" text="Guardar cambios"/>
+            </HBox>
+        </VBox>
+    </bottom>
+</BorderPane>

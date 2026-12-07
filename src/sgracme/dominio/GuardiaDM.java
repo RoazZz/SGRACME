@@ -13,8 +13,9 @@ import sgracme.dominio.pojo.Guardia;
 import sgracme.dominio.pojo.HorarioGuardia;
 
 /**
- * Aplica las reglas de negocio del registro de guardias.
+ * Aplica las reglas de negocio del registro y edición de guardias.
  *
+ * Angel de Jesús Rodríguez Espinosa
  * @author Alejandro González Lara
  */
 public class GuardiaDM {
@@ -31,6 +32,30 @@ public class GuardiaDM {
             throw new IllegalArgumentException("Ya existe una guardia activa con esos datos y horarios.");
         }
         return contrato.registrarGuardia(guardiaDTO);
+    }
+    
+    public GuardiaDTO consultarGuardiaPorId(int idGuardia) throws RuntimeException {
+        GuardiaDTO guardiaDTO = contrato.consultarGuardia(idGuardia);
+        if (guardiaDTO == null) {
+            throw new IllegalStateException("No se encontró la guardia seleccionada.");
+        }
+        return guardiaDTO;
+    }
+
+    public int editarGuardia(GuardiaDTO guardiaDTO) throws RuntimeException {
+        validarDatosGuardia(guardiaDTO);
+        if (contrato.isGuardiaDuplicada(guardiaDTO)) {
+            return 0;
+        }
+        return contrato.actualizarGuardia(guardiaDTO);
+    }
+
+    public boolean tieneEstudiantesAsignados(int idGuardia) throws RuntimeException {
+        return contrato.hasEstudiantesAsignados(idGuardia);
+    }
+
+    public int inactivarGuardia(int idGuardia) throws RuntimeException {
+        return contrato.inactivarGuardia(idGuardia);
     }
 
     public void validarDatosGuardia(GuardiaDTO datos) {

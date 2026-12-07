@@ -22,8 +22,8 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import sgracme.dominio.contrato.IAreaClinicaRepositorio;
+import sgracme.dominio.dto.AreaClinicaDTO;
 import sgracme.dominio.enumeracion.Estado;
-import sgracme.dominio.pojo.AreaClinica;
 import sgracme.modelo.dao.AreaClinicaDAO;
 import sgracme.utilidad.Utilidades;
 
@@ -38,34 +38,23 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLConsultaAreaClinicaControlador.class.getName());
 
-    private static final String VISTA_ASIGNACION_AREA_CLINICA =
-            "/sgracme/gui/vista/FXMLAsignacionAreaClinica.fxml";
-    private static final String TITULO_ASIGNACION = "SGRACME - Asignar estudiantes";
     private static final String TITULO_AREAS_CLINICAS = "Áreas clínicas";
     private static final String TITULO_ERROR = "Error";
-
-    private static final String MENSAJE_ERROR_BASE_DATOS =
-            "No se pudo completar la acción. Error al intentar conectar con la base de datos. "
-            + "Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_ERROR_VISTA =
-            "No se pudo abrir la siguiente pantalla. Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_SIN_AREAS_CLINICAS =
-            "Actualmente no hay áreas clínicas registradas en el sistema.";
-    private static final String MENSAJE_SIN_SELECCION =
-            "Selecciona un área clínica de la tabla.";
-    private static final String MENSAJE_AREA_INACTIVA =
-            "El área clínica seleccionada está inactiva. Selecciona un área activa.";
 
     @FXML
     private TextField tfNombre;
     @FXML
-    private TableView<AreaClinica> tvAreasClinicas;
+    private TableView<AreaClinicaDTO> tvAreasClinicas;
     @FXML
-    private TableColumn<AreaClinica, String> colNombre;
+    private TableColumn<AreaClinicaDTO, String> colNombre;
     @FXML
-    private TableColumn<AreaClinica, String> colDescripcion;
+    private TableColumn<AreaClinicaDTO, String> colDescripcion;
     @FXML
-    private TableColumn<AreaClinica, Estado> colEstado;
+    private TableColumn<AreaClinicaDTO, Integer> colLimiteEstudiantes;
+    @FXML
+    private TableColumn<AreaClinicaDTO, Integer> colCupoDisponible;
+    @FXML
+    private TableColumn<AreaClinicaDTO, Estado> colEstado;
     @FXML
     private Button btnRegresar;
 
@@ -75,6 +64,9 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
     public void initialize(URL url, ResourceBundle recursos) {
         colNombre.setCellValueFactory(new PropertyValueFactory<>("nombre"));
         colDescripcion.setCellValueFactory(new PropertyValueFactory<>("descripcion"));
+        colLimiteEstudiantes.setCellValueFactory(
+                new PropertyValueFactory<>("limiteEstudiantes"));
+        colCupoDisponible.setCellValueFactory(new PropertyValueFactory<>("cupoDisponible"));
         colEstado.setCellValueFactory(new PropertyValueFactory<>("estado"));
         cargarAreasClinicas();
     }
@@ -91,39 +83,41 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
 
     @FXML
     private void asignarEstudiantes(ActionEvent evento) {
-        AreaClinica seleccionada = tvAreasClinicas.getSelectionModel().getSelectedItem();
+        AreaClinicaDTO seleccionada = tvAreasClinicas.getSelectionModel().getSelectedItem();
         if (seleccionada == null) {
-            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS, MENSAJE_SIN_SELECCION,
-                    Alert.AlertType.WARNING);
+            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS,
+                    "Selecciona un área clínica de la tabla.", Alert.AlertType.WARNING);
             return;
         }
         if (seleccionada.getEstado() != Estado.ACTIVO) {
-            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS, MENSAJE_AREA_INACTIVA,
+            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS,
+                    "El área clínica seleccionada está inactiva y no puede recibir estudiantes.",
                     Alert.AlertType.WARNING);
             return;
         }
 
         try {
-            FXMLLoader cargador =
-                    new FXMLLoader(getClass().getResource(VISTA_ASIGNACION_AREA_CLINICA));
+            FXMLLoader cargador = new FXMLLoader(getClass().getResource(
+                    "/sgracme/gui/vista/FXMLAsignacionAreaClinica.fxml"));
             Parent vista = cargador.load();
             FXMLAsignacionAreaClinicaControlador controlador = cargador.getController();
-            controlador.inicializarValores(seleccionada);
+            controlador.inicializarValores(seleccionada.getAreaClinica());
 
             Stage escenario = new Stage();
             escenario.setScene(new Scene(vista));
             escenario.initModality(Modality.APPLICATION_MODAL);
-            escenario.setTitle(TITULO_ASIGNACION);
+            escenario.setTitle("SGRACME - Asignar estudiantes");
             escenario.showAndWait();
             cargarAreasClinicas();
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la asignación de estudiantes.",
                     excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_VISTA,
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+                    "No se pudo abrir la siguiente pantalla. Por favor, inténtelo más tarde.",
                     Alert.AlertType.ERROR);
         }
     }
-    
+
     @FXML
     private void regresar(ActionEvent evento) {
         cerrarVentana();
@@ -142,17 +136,19 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
         }
     }
 
-    private void mostrarAreasClinicas(List<AreaClinica> areasClinicas) {
+    private void mostrarAreasClinicas(List<AreaClinicaDTO> areasClinicas) {
         tvAreasClinicas.setItems(FXCollections.observableArrayList(areasClinicas));
         if (areasClinicas.isEmpty()) {
-            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS, MENSAJE_SIN_AREAS_CLINICAS,
+            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS,
+                    "Actualmente no hay áreas clínicas registradas en el sistema.",
                     Alert.AlertType.INFORMATION);
         }
     }
 
     private void avisarErrorDeBaseDeDatos(String detalle, RuntimeException excepcion) {
         REGISTRADOR.log(Level.SEVERE, detalle, excepcion);
-        Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
-                Alert.AlertType.ERROR);
+        Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+                "No se pudo completar la acción. Error al intentar conectar con la base de datos. "
+                + "Por favor, inténtelo más tarde.", Alert.AlertType.ERROR);
     }
 }

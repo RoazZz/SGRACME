@@ -8,9 +8,9 @@
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane id="AnchorPane" prefHeight="470.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLConsultaAreaClinicaControlador">
+<AnchorPane id="AnchorPane" prefHeight="470.0" prefWidth="820.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLConsultaAreaClinicaControlador">
    <children>
-      <Label alignment="CENTER" layoutX="40.0" layoutY="20.0" prefHeight="32.0" prefWidth="620.0" text="Áreas clínicas">
+      <Label alignment="CENTER" layoutX="40.0" layoutY="20.0" prefHeight="32.0" prefWidth="740.0" text="Áreas clínicas">
          <font>
             <Font size="24.0" />
          </font>
@@ -19,15 +19,17 @@
       <TextField fx:id="tfNombre" layoutX="40.0" layoutY="90.0" prefHeight="30.0" prefWidth="400.0" promptText="Escribe el nombre del área o parte de él..." />
       <Button layoutX="455.0" layoutY="90.0" mnemonicParsing="false" onAction="#buscar" prefHeight="30.0" prefWidth="120.0" text="Buscar" />
 
-      <TableView fx:id="tvAreasClinicas" layoutX="40.0" layoutY="140.0" prefHeight="250.0" prefWidth="620.0">
+      <TableView fx:id="tvAreasClinicas" layoutX="40.0" layoutY="140.0" prefHeight="250.0" prefWidth="740.0">
         <columns>
-          <TableColumn fx:id="colNombre" prefWidth="200.0" text="Nombre" />
-          <TableColumn fx:id="colDescripcion" prefWidth="300.0" text="Descripción" />
-          <TableColumn fx:id="colEstado" prefWidth="119.0" text="Estado" />
+          <TableColumn fx:id="colNombre" prefWidth="170.0" text="Nombre" />
+          <TableColumn fx:id="colDescripcion" prefWidth="230.0" text="Descripción" />
+          <TableColumn fx:id="colLimiteEstudiantes" prefWidth="120.0" text="Límite de estudiantes" />
+          <TableColumn fx:id="colCupoDisponible" prefWidth="120.0" text="Cupo disponible" />
+          <TableColumn fx:id="colEstado" prefWidth="99.0" text="Estado" />
         </columns>
       </TableView>
 
-      <Button layoutX="350.0" layoutY="405.0" mnemonicParsing="false" onAction="#asignarEstudiantes" prefHeight="32.0" prefWidth="160.0" text="Asignar estudiantes" />
-      <Button fx:id="btnRegresar" layoutX="530.0" layoutY="405.0" mnemonicParsing="false" onAction="#regresar" prefHeight="32.0" prefWidth="120.0" text="Regresar" />
+      <Button layoutX="470.0" layoutY="405.0" mnemonicParsing="false" onAction="#asignarEstudiantes" prefHeight="32.0" prefWidth="160.0" text="Asignar estudiantes" />
+      <Button fx:id="btnRegresar" layoutX="650.0" layoutY="405.0" mnemonicParsing="false" onAction="#regresar" prefHeight="32.0" prefWidth="120.0" text="Regresar" />
    </children>
 </AnchorPane>

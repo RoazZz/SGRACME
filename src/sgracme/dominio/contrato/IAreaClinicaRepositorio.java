@@ -1,6 +1,7 @@
 package sgracme.dominio.contrato;
 
 import java.util.List;
+import sgracme.dominio.dto.AreaClinicaDTO;
 import sgracme.dominio.pojo.AreaClinica;
 
 /**
@@ -10,9 +11,10 @@ import sgracme.dominio.pojo.AreaClinica;
  */
 public interface IAreaClinicaRepositorio {
 
-    List<AreaClinica> obtenerAreasClinicas() throws RuntimeException;
+    List<AreaClinicaDTO> obtenerAreasClinicas() throws RuntimeException;
 
-    List<AreaClinica> buscarAreasClinicasPorNombre(String nombre) throws RuntimeException;
+    List<AreaClinicaDTO> buscarAreasClinicasPorNombre(String nombre)
+            throws RuntimeException;
 
     AreaClinica consultarAreaClinica(int idAreaClinica) throws RuntimeException;
 

@@ -21,17 +21,11 @@ public class AreaClinicaDM {
     }
 
     public int registrarAreaClinica(AreaClinica areaClinica) throws RuntimeException {
-        if (areaClinica == null) {
-            throw new IllegalArgumentException("Faltan los datos del área clínica.");
-        }
+        validarDatosAreaClinica(areaClinica);
 
-        String nombre = validarTexto(areaClinica.getNombre(), LONGITUD_MAXIMA_NOMBRE, "nombre");
-        String descripcion = validarTexto(areaClinica.getDescripcion(),
-                LONGITUD_MAXIMA_DESCRIPCION, "descripción");
+        String nombre = areaClinica.getNombre().trim();
+        String descripcion = areaClinica.getDescripcion().trim();
         int limite = areaClinica.getLimiteEstudiantes();
-        if (limite < 1) {
-            throw new IllegalArgumentException("El límite de estudiantes debe ser mayor o igual a 1.");
-        }
         if (contrato.existeAreaClinicaDuplicadaParaRegistro(nombre)) {
             throw new IllegalArgumentException("Ya existe un área clínica activa con ese nombre.");
         }
@@ -40,7 +34,18 @@ public class AreaClinicaDM {
         return contrato.registrarAreaClinica(nuevaArea);
     }
 
-    private String validarTexto(String texto, int longitudMaxima, String campo) {
+    public void validarDatosAreaClinica(AreaClinica areaClinica) {
+        if (areaClinica == null) {
+            throw new IllegalArgumentException("Faltan los datos del área clínica.");
+        }
+        validarTexto(areaClinica.getNombre(), LONGITUD_MAXIMA_NOMBRE, "nombre");
+        validarTexto(areaClinica.getDescripcion(), LONGITUD_MAXIMA_DESCRIPCION, "descripción");
+        if (areaClinica.getLimiteEstudiantes() < 1) {
+            throw new IllegalArgumentException("El límite de estudiantes debe ser mayor o igual a 1.");
+        }
+    }
+
+    private void validarTexto(String texto, int longitudMaxima, String campo) {
         if (texto == null || texto.trim().isEmpty()) {
             throw new IllegalArgumentException("Completa el campo " + campo + ".");
         }
@@ -49,6 +54,5 @@ public class AreaClinicaDM {
             throw new IllegalArgumentException("El campo " + campo
                     + " debe tener como máximo " + longitudMaxima + " caracteres.");
         }
-        return textoLimpio;
     }
 }

@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane id="AnchorPane" prefHeight="470.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLRegistroEstudianteControlador">
+<AnchorPane id="AnchorPane" prefHeight="545.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="sgracme.gui.controlador.FXMLRegistroEstudianteControlador">
    <children>
       <Label fx:id="lblTitulo" alignment="CENTER" layoutX="40.0" layoutY="20.0" prefHeight="32.0" prefWidth="620.0" text="Registro de estudiante">
          <font>
@@ -18,7 +18,7 @@
 
       <Label layoutX="40.0" layoutY="70.0" text="Nombre(s)" />
       <TextField fx:id="tfNombre" layoutX="40.0" layoutY="90.0" prefHeight="30.0" prefWidth="280.0" promptText="Escribe el nombre..." />
-      <Label fx:id="lblErrorNombre" layoutX="40.0" layoutY="122.0" text="Escribe el nombre" textFill="RED">
+      <Label fx:id="lblErrorNombre" layoutX="40.0" layoutY="122.0" prefHeight="16.0" prefWidth="280.0" text="Este campo es obligatorio" textFill="RED">
          <font>
             <Font size="11.0" />
          </font>
@@ -26,7 +26,7 @@
 
       <Label layoutX="370.0" layoutY="70.0" text="Apellido paterno" />
       <TextField fx:id="tfApellidoPaterno" layoutX="370.0" layoutY="90.0" prefHeight="30.0" prefWidth="280.0" promptText="Escribe el apellido paterno..." />
-      <Label fx:id="lblErrorApellidoPaterno" layoutX="370.0" layoutY="122.0" text="Escribe el apellido paterno" textFill="RED">
+      <Label fx:id="lblErrorApellidoPaterno" layoutX="370.0" layoutY="122.0" prefHeight="16.0" prefWidth="280.0" text="Este campo es obligatorio" textFill="RED">
          <font>
             <Font size="11.0" />
          </font>
@@ -37,7 +37,7 @@
 
       <Label layoutX="370.0" layoutY="145.0" text="Matrícula" />
       <TextField fx:id="tfMatricula" layoutX="370.0" layoutY="165.0" prefHeight="30.0" prefWidth="280.0" promptText="Escribe la matrícula..." />
-      <Label fx:id="lblErrorMatricula" layoutX="370.0" layoutY="197.0" text="Matrícula inválida" textFill="RED">
+      <Label fx:id="lblErrorMatricula" layoutX="370.0" layoutY="197.0" prefHeight="16.0" prefWidth="280.0" text="Matrícula inválida" textFill="RED">
          <font>
             <Font size="11.0" />
          </font>
@@ -45,7 +45,7 @@
 
       <Label layoutX="40.0" layoutY="220.0" text="Correo electrónico" />
       <TextField fx:id="tfCorreo" layoutX="40.0" layoutY="240.0" prefHeight="30.0" prefWidth="280.0" promptText="Escribe el correo..." />
-      <Label fx:id="lblErrorCorreo" layoutX="40.0" layoutY="272.0" text="Correo inválido" textFill="RED">
+      <Label fx:id="lblErrorCorreo" layoutX="40.0" layoutY="272.0" prefHeight="16.0" prefWidth="280.0" text="Capture un correo con el formato nombre@dominio.com" textFill="RED">
          <font>
             <Font size="11.0" />
          </font>
@@ -53,15 +53,15 @@
 
       <Label layoutX="370.0" layoutY="220.0" text="Teléfono" />
       <TextField fx:id="tfTelefono" layoutX="370.0" layoutY="240.0" prefHeight="30.0" prefWidth="280.0" promptText="Escribe el teléfono a 10 dígitos..." />
-      <Label fx:id="lblErrorTelefono" layoutX="370.0" layoutY="272.0" text="El teléfono debe tener 10 dígitos" textFill="RED">
+      <Label fx:id="lblErrorTelefono" layoutX="370.0" layoutY="272.0" prefHeight="16.0" prefWidth="280.0" text="El teléfono debe tener 10 dígitos" textFill="RED">
          <font>
             <Font size="11.0" />
          </font>
       </Label>
 
-      <Label fx:id="lblContrasenia" layoutX="40.0" layoutY="295.0" text="Contraseña" />
-      <PasswordField fx:id="pfContrasenia" layoutX="40.0" layoutY="315.0" prefHeight="30.0" prefWidth="280.0" promptText="Escribe la contraseña..." />
-      <Label fx:id="lblErrorContrasenia" layoutX="40.0" layoutY="347.0" prefHeight="30.0" prefWidth="280.0" text="Mínimo 12 caracteres, con una minúscula, un número y un carácter especial, sin series" textFill="RED" wrapText="true">
+      <Label layoutX="40.0" layoutY="295.0" text="Usuario" />
+      <TextField fx:id="tfNombreUsuario" layoutX="40.0" layoutY="315.0" prefHeight="30.0" prefWidth="280.0" promptText="Escribe el nombre de usuario..." />
+      <Label fx:id="lblErrorNombreUsuario" layoutX="40.0" layoutY="347.0" prefHeight="16.0" prefWidth="280.0" text="Este campo es obligatorio" textFill="RED">
          <font>
             <Font size="11.0" />
          </font>
@@ -69,14 +69,22 @@
 
       <Label layoutX="370.0" layoutY="295.0" text="Género" />
       <ComboBox fx:id="cbGenero" layoutX="370.0" layoutY="315.0" prefHeight="30.0" prefWidth="280.0" promptText="Selecciona el género..." />
-      <Label fx:id="lblErrorGenero" layoutX="370.0" layoutY="347.0" text="Selecciona el género" textFill="RED">
+      <Label fx:id="lblErrorGenero" layoutX="370.0" layoutY="347.0" prefHeight="16.0" prefWidth="280.0" text="Este campo es obligatorio" textFill="RED">
          <font>
             <Font size="11.0" />
          </font>
       </Label>
 
-      <Button fx:id="btnEliminar" layoutX="230.0" layoutY="405.0" mnemonicParsing="false" onAction="#eliminar" prefHeight="32.0" prefWidth="150.0" text="Eliminar estudiante" />
-      <Button layoutX="390.0" layoutY="405.0" mnemonicParsing="false" onAction="#cancelar" prefHeight="32.0" prefWidth="120.0" text="Cancelar" />
-      <Button fx:id="btnGuardar" layoutX="530.0" layoutY="405.0" mnemonicParsing="false" onAction="#guardar" prefHeight="32.0" prefWidth="120.0" text="Registrar" />
+      <Label fx:id="lblContrasenia" layoutX="40.0" layoutY="375.0" text="Contraseña" />
+      <PasswordField fx:id="pfContrasenia" layoutX="40.0" layoutY="395.0" prefHeight="30.0" prefWidth="610.0" promptText="Escribe la contraseña..." />
+      <Label fx:id="lblErrorContrasenia" layoutX="40.0" layoutY="427.0" prefHeight="32.0" prefWidth="610.0" text="Este campo es obligatorio" textFill="RED" wrapText="true">
+         <font>
+            <Font size="11.0" />
+         </font>
+      </Label>
+
+      <Button fx:id="btnEliminar" layoutX="230.0" layoutY="480.0" mnemonicParsing="false" onAction="#eliminar" prefHeight="32.0" prefWidth="150.0" text="Eliminar estudiante" />
+      <Button layoutX="390.0" layoutY="480.0" mnemonicParsing="false" onAction="#cancelar" prefHeight="32.0" prefWidth="120.0" text="Cancelar" />
+      <Button fx:id="btnGuardar" layoutX="530.0" layoutY="480.0" mnemonicParsing="false" onAction="#guardar" prefHeight="32.0" prefWidth="120.0" text="Registrar" />
    </children>
 </AnchorPane>

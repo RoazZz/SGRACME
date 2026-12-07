@@ -22,12 +22,17 @@ public interface IEstudianteRepositorio {
 
     List<Estudiante> obtenerEstudiantesDuplicados(Estudiante estudiante) throws RuntimeException;
 
+    boolean existeNombreUsuario(String nombreUsuario, int idUsuario) throws RuntimeException;
+
+    Optional<Usuario> obtenerCuentaDelEstudiante(int idUsuario) throws RuntimeException;
+    
     List<Estudiante> obtenerEstudiantesDisponiblesParaAreaClinica() throws RuntimeException;
 
     int registrarEstudiante(Estudiante estudiante, Usuario usuario) throws RuntimeException;
 
-    boolean editarEstudiante(Estudiante estudiante) throws RuntimeException;
-
+    boolean editarEstudiante(Estudiante estudiante, Usuario usuario)
+            throws RuntimeException;
+    
     boolean inactivarEstudiante(int idEstudiante) throws RuntimeException;
 
     List<EstudianteDTO> consultarEstudiantes() throws RuntimeException;

@@ -40,21 +40,11 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
     private static final Logger REGISTRADOR =
             Logger.getLogger(FXMLBusquedaEstudianteControlador.class.getName());
 
-    private static final String VISTA_REGISTRO_ESTUDIANTE =
-            "/sgracme/gui/vista/FXMLRegistroEstudiante.fxml";
-    private static final String TITULO_EDICION = "SGRACME - Edición de estudiante";
-    private static final String VISTA_ASISTENCIA_EXTEMPORANEA =
-            "/sgracme/gui/vista/FXMLRegistroAsistenciaExtemporanea.fxml";
-    private static final String TITULO_ASISTENCIA_EXTEMPORANEA =
-            "SGRACME - Asistencia extemporánea";
     private static final String TITULO_BUSQUEDA = "Buscar estudiante";
     private static final String TITULO_ERROR = "Error";
 
-    private static final String MENSAJE_ERROR_BASE_DATOS =
-            "Error al intentar conectar con la base de datos. Por favor, inténtelo más tarde.";
     private static final String MENSAJE_ERROR_VISTA =
             "No se pudo abrir la siguiente pantalla. Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_SIN_RESULTADOS = "No se encontraron estudiantes.";
     private static final String MENSAJE_SIN_SELECCION =
             "Selecciona un estudiante de la tabla para editarlo.";
 
@@ -106,13 +96,14 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
                     estudianteDAO.buscarEstudiantesPorMatricula(tfMatricula.getText().trim());
             tvEstudiantes.setItems(FXCollections.observableArrayList(estudiantes));
             if (estudiantes.isEmpty()) {
-                Utilidades.mostrarAlertaSimple(TITULO_BUSQUEDA, MENSAJE_SIN_RESULTADOS,
+                Utilidades.mostrarAlertaSimple(TITULO_BUSQUEDA, "No se encontraron estudiantes.",
                         Alert.AlertType.INFORMATION);
             }
         } catch (RuntimeException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "Falló la búsqueda de estudiantes.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
-                    Alert.AlertType.ERROR);
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+                    "Error al intentar conectar con la base de datos. Por favor, inténtelo "
+                    + "más tarde.", Alert.AlertType.ERROR);
         }
     }
 
@@ -127,11 +118,12 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
 
         try {
             FXMLLoader cargador =
-                    new FXMLLoader(getClass().getResource(VISTA_REGISTRO_ESTUDIANTE));
+                    new FXMLLoader(getClass().getResource(
+                            "/sgracme/gui/vista/FXMLRegistroEstudiante.fxml"));
             Parent vista = cargador.load();
             FXMLRegistroEstudianteControlador controlador = cargador.getController();
             controlador.inicializarValores(seleccionado);
-            abrirVentana(vista, TITULO_EDICION);
+            abrirVentana(vista, "SGRACME - Edición de estudiante");
             cargarEstudiantes();
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la edición de estudiante.",
@@ -152,11 +144,12 @@ public class FXMLBusquedaEstudianteControlador implements Initializable {
 
         try {
             FXMLLoader cargador =
-                    new FXMLLoader(getClass().getResource(VISTA_ASISTENCIA_EXTEMPORANEA));
+                    new FXMLLoader(getClass().getResource(
+                            "/sgracme/gui/vista/FXMLRegistroAsistenciaExtemporanea.fxml"));
             Parent vista = cargador.load();
             FXMLRegistroAsistenciaExtemporaneaControlador controlador = cargador.getController();
             controlador.inicializarValores(seleccionado);
-            abrirVentana(vista, TITULO_ASISTENCIA_EXTEMPORANEA);
+            abrirVentana(vista, "SGRACME - Asistencia extemporánea");
         } catch (IOException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la asistencia extemporánea.",
                     excepcion);

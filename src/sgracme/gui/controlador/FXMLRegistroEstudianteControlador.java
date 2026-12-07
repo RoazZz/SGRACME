@@ -1,8 +1,8 @@
 package sgracme.gui.controlador;
 
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -25,8 +25,9 @@ import sgracme.modelo.dao.EstudianteDAO;
 import sgracme.utilidad.Utilidades;
 
 /**
- * Controla la pantalla de registro de estudiantes: valida los datos capturados,
- * avisa cuáles están duplicados y guarda al estudiante junto con su cuenta.
+ * Controla la pantalla de registro y de edición de estudiantes: valida los datos
+ * capturados, señala cuáles están duplicados y guarda al estudiante junto con su
+ * cuenta de usuario.
  *
  * @author Ignacio Calixto León
  */
@@ -36,38 +37,12 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
             Logger.getLogger(FXMLRegistroEstudianteControlador.class.getName());
 
     private static final String TITULO_REGISTRO = "Registro de estudiante";
-    private static final String TITULO_ERROR = "Error";
-
-    private static final String MENSAJE_EXITO = "El estudiante se registró con éxito.";
-    private static final String MENSAJE_CAMPOS_VACIOS = "Faltan campos por llenar.";
-    private static final String MENSAJE_EXITO_EDICION =
-            "Los datos del estudiante se actualizaron correctamente.";
-    private static final String MENSAJE_CONFIRMAR_INACTIVAR =
-            "¿Está seguro de inactivar el estudiante? Si lo hace, sus datos se seguirán "
-            + "conservando pero ya no podrá usar el sistema.";
-    private static final String MENSAJE_EXITO_INACTIVAR = "El estudiante fue inactivado.";
+    private static final String TITULO_EDICION = "Edición de estudiante";
+    private static final String MENSAJE_CAMPO_OBLIGATORIO = "Este campo es obligatorio";
     private static final String MENSAJE_SIN_CAMBIOS =
             "No se pudo actualizar al estudiante. Vuelva a intentarlo más tarde.";
-    private static final String TITULO_EDICION = "Edición de estudiante";
-    private static final String TEXTO_GUARDAR_CAMBIOS = "Guardar cambios";
-    private static final String MENSAJE_ERROR_BASE_DATOS =
-            "Error al intentar conectar con la base de datos. Por favor, inténtelo más tarde.";
-    private static final String MENSAJE_CONFIRMAR_CANCELAR =
-            "¿Está seguro que desea cancelar el registro?";
-    private static final String MENSAJE_CONFIRMAR_CANCELAR_EDICION =
-            "¿Está seguro que desea cancelar la modificación?";
-    private static final String MENSAJE_MATRICULA_INVALIDA = "Matrícula inválida";
-    private static final String MENSAJE_CORREO_INVALIDO = "Correo inválido";
-    private static final String MENSAJE_TELEFONO_INVALIDO = "El teléfono debe tener 10 dígitos";
-    private static final String MENSAJE_DATO_REGISTRADO = "Este dato ya está registrado";
-    private static final String MENSAJE_DUPLICADOS_SIN_DETALLE =
-            "El estudiante ya se encuentra registrado. Por favor, corrobora la información.";
-    private static final String FORMATO_DUPLICADOS =
-            "Ya hay un estudiante registrado con %s. Por favor, corrobora la información.";
-    private static final String CAMPO_MATRICULA = "la matrícula";
-    private static final String CAMPO_CORREO = "el correo";
-    private static final String CAMPO_TELEFONO = "el teléfono";
-    private static final String SEPARADOR_DE_CAMPOS = ", ";
+
+    private static final int SIN_CUENTA = 0;
 
     @FXML
     private TextField tfNombre;
@@ -77,6 +52,8 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     private TextField tfApellidoMaterno;
     @FXML
     private TextField tfMatricula;
+    @FXML
+    private TextField tfNombreUsuario;
     @FXML
     private TextField tfCorreo;
     @FXML
@@ -92,6 +69,8 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     @FXML
     private Label lblErrorMatricula;
     @FXML
+    private Label lblErrorNombreUsuario;
+    @FXML
     private Label lblErrorCorreo;
     @FXML
     private Label lblErrorTelefono;
@@ -101,8 +80,6 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     private Label lblErrorGenero;
     @FXML
     private Label lblTitulo;
-    @FXML
-    private Label lblContrasenia;
     @FXML
     private Button btnGuardar;
     @FXML
@@ -123,10 +100,9 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     public void inicializarValores(Estudiante estudiante) {
         estudianteEnEdicion = estudiante;
         lblTitulo.setText(TITULO_EDICION);
-        btnGuardar.setText(TEXTO_GUARDAR_CAMBIOS);
+        btnGuardar.setText("Guardar cambios");
         btnEliminar.setVisible(true);
         tfMatricula.setDisable(true);
-        ocultarCamposDeContrasenia();
 
         tfNombre.setText(estudiante.getNombre());
         tfApellidoPaterno.setText(estudiante.getApellidoPaterno());
@@ -135,45 +111,44 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         tfCorreo.setText(estudiante.getCorreo());
         tfTelefono.setText(estudiante.getTelefono());
         cbGenero.setValue(estudiante.getGenero());
+        mostrarNombreUsuario(estudiante.getIdUsuario());
     }
 
     @FXML
     private void guardar(ActionEvent evento) {
         ocultarMensajesDeError();
         Estudiante estudiante = armarEstudiante();
+        String nombreUsuario = tfNombreUsuario.getText().trim();
         String contrasenia = pfContrasenia.getText();
-        if (!sonDatosValidos(estudiante, contrasenia)) {
-            avisarSiFaltanCampos(estudiante, contrasenia);
+        if (!sonDatosValidos(estudiante, nombreUsuario, contrasenia)) {
             return;
         }
 
         try {
-            List<Estudiante> duplicados = estudianteDAO.obtenerEstudiantesDuplicados(estudiante);
-            if (!duplicados.isEmpty()) {
-                mostrarDatosDuplicados(estudiante, duplicados);
+            if (hayDatosDuplicados(estudiante, nombreUsuario)) {
                 return;
             }
-
             if (esEdicion()) {
-                guardarCambios(estudiante);
+                guardarCambios(estudiante, nombreUsuario, contrasenia);
                 return;
             }
-            registrarEstudiante(estudiante, contrasenia);
+            registrarEstudiante(estudiante, nombreUsuario, contrasenia);
         } catch (IllegalStateException excepcion) {
-            Utilidades.mostrarAlertaSimple(TITULO_REGISTRO, excepcion.getMessage(),
+            Utilidades.mostrarAlertaSimple(obtenerTitulo(), excepcion.getMessage(),
                     Alert.AlertType.WARNING);
         } catch (RuntimeException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "Falló el guardado del estudiante.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
-                    Alert.AlertType.ERROR);
+            Utilidades.mostrarAlertaSimple("Error",
+                    "Error al intentar conectar con la base de datos. Por favor, inténtelo "
+                    + "más tarde.", Alert.AlertType.ERROR);
         }
     }
 
     @FXML
     private void cancelar(ActionEvent evento) {
         String mensaje = esEdicion()
-                ? MENSAJE_CONFIRMAR_CANCELAR_EDICION
-                : MENSAJE_CONFIRMAR_CANCELAR;
+                ? "¿Está seguro que desea cancelar la modificación?"
+                : "¿Está seguro que desea cancelar el registro?";
         if (Utilidades.mostrarAlertaConfirmacion(obtenerTitulo(), mensaje)) {
             regresar();
         }
@@ -182,7 +157,8 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
     @FXML
     private void eliminar(ActionEvent evento) {
         if (!Utilidades.mostrarAlertaConfirmacion(TITULO_EDICION,
-                MENSAJE_CONFIRMAR_INACTIVAR)) {
+                "¿Está seguro de inactivar el estudiante? Si lo hace, sus datos se seguirán "
+                + "conservando pero ya no podrá usar el sistema.")) {
             return;
         }
 
@@ -192,32 +168,51 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
                         Alert.AlertType.WARNING);
                 return;
             }
-            Utilidades.mostrarAlertaSimple(TITULO_EDICION, MENSAJE_EXITO_INACTIVAR,
+            Utilidades.mostrarAlertaSimple(TITULO_EDICION, "El estudiante fue inactivado.",
                     Alert.AlertType.INFORMATION);
             regresar();
         } catch (RuntimeException excepcion) {
             REGISTRADOR.log(Level.SEVERE, "Falló la inactivación del estudiante.", excepcion);
-            Utilidades.mostrarAlertaSimple(TITULO_ERROR, MENSAJE_ERROR_BASE_DATOS,
-                    Alert.AlertType.ERROR);
+            Utilidades.mostrarAlertaSimple("Error",
+                    "Error al intentar conectar con la base de datos. Por favor, inténtelo "
+                    + "más tarde.", Alert.AlertType.ERROR);
         }
     }
 
-    private void registrarEstudiante(Estudiante estudiante, String contrasenia) {
-        Usuario cuenta = estudianteDM.crearCuentaDeEstudiante(estudiante.getMatricula(),
-                contrasenia);
+    private void mostrarNombreUsuario(int idUsuario) {
+        try {
+            Optional<Usuario> cuenta = estudianteDAO.obtenerCuentaDelEstudiante(idUsuario);
+            if (cuenta.isPresent()) {
+                tfNombreUsuario.setText(cuenta.get().getNombreUsuario());
+            }
+        } catch (RuntimeException excepcion) {
+            REGISTRADOR.log(Level.SEVERE, "Falló la consulta de la cuenta del estudiante.",
+                    excepcion);
+            Utilidades.mostrarAlertaSimple("Error",
+                    "Error al intentar conectar con la base de datos. Por favor, inténtelo "
+                    + "más tarde.", Alert.AlertType.ERROR);
+        }
+    }
+
+    private void registrarEstudiante(Estudiante estudiante, String nombreUsuario,
+            String contrasenia) {
+        Usuario cuenta = estudianteDM.crearCuentaDeEstudiante(nombreUsuario, contrasenia);
         estudianteDAO.registrarEstudiante(estudiante, cuenta);
-        Utilidades.mostrarAlertaSimple(TITULO_REGISTRO, MENSAJE_EXITO,
+        Utilidades.mostrarAlertaSimple(TITULO_REGISTRO, "El estudiante se registró con éxito",
                 Alert.AlertType.INFORMATION);
         regresar();
     }
 
-    private void guardarCambios(Estudiante estudiante) {
-        if (!estudianteDAO.editarEstudiante(estudiante)) {
+    private void guardarCambios(Estudiante estudiante, String nombreUsuario,
+            String contrasenia) {
+        Usuario cuenta = estudianteDM.armarCuentaEditada(nombreUsuario, contrasenia);
+        if (!estudianteDAO.editarEstudiante(estudiante, cuenta)) {
             Utilidades.mostrarAlertaSimple(TITULO_EDICION, MENSAJE_SIN_CAMBIOS,
                     Alert.AlertType.WARNING);
             return;
         }
-        Utilidades.mostrarAlertaSimple(TITULO_EDICION, MENSAJE_EXITO_EDICION,
+        Utilidades.mostrarAlertaSimple(TITULO_EDICION,
+                "Los datos del estudiante se actualizaron correctamente",
                 Alert.AlertType.INFORMATION);
         regresar();
     }
@@ -230,10 +225,8 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         return esEdicion() ? TITULO_EDICION : TITULO_REGISTRO;
     }
 
-    private void ocultarCamposDeContrasenia() {
-        lblContrasenia.setVisible(false);
-        pfContrasenia.setVisible(false);
-        lblErrorContrasenia.setVisible(false);
+    private int obtenerIdDeLaCuenta() {
+        return esEdicion() ? estudianteEnEdicion.getIdUsuario() : SIN_CUENTA;
     }
 
     private Estudiante armarEstudiante() {
@@ -254,81 +247,92 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         return estudiante;
     }
 
-    private boolean sonDatosValidos(Estudiante estudiante, String contrasenia) {
-        lblErrorNombre.setVisible(estudiante.getNombre().isEmpty());
-        lblErrorApellidoPaterno.setVisible(estudiante.getApellidoPaterno().isEmpty());
-        lblErrorMatricula.setVisible(!estudianteDM.isMatriculaValida(estudiante.getMatricula()));
-        lblErrorCorreo.setVisible(!estudianteDM.isCorreoValido(estudiante.getCorreo()));
-        lblErrorTelefono.setVisible(!estudianteDM.isTelefonoValido(estudiante.getTelefono()));
-        lblErrorContrasenia.setVisible(
-                !esEdicion() && !estudianteDM.isContraseniaValida(contrasenia));
-        lblErrorGenero.setVisible(estudiante.getGenero() == null);
-        return !hayMensajesDeErrorVisibles();
+    private boolean sonDatosValidos(Estudiante estudiante, String nombreUsuario,
+            String contrasenia) {
+        boolean hayErrores = marcarError(lblErrorNombre, estudiante.getNombre().isEmpty(),
+                MENSAJE_CAMPO_OBLIGATORIO);
+        hayErrores |= marcarError(lblErrorApellidoPaterno,
+                estudiante.getApellidoPaterno().isEmpty(), MENSAJE_CAMPO_OBLIGATORIO);
+        hayErrores |= marcarError(lblErrorNombreUsuario, nombreUsuario.isEmpty(),
+                MENSAJE_CAMPO_OBLIGATORIO);
+        hayErrores |= marcarError(lblErrorGenero, estudiante.getGenero() == null,
+                MENSAJE_CAMPO_OBLIGATORIO);
+        hayErrores |= validarMatricula(estudiante.getMatricula());
+        hayErrores |= validarCorreo(estudiante.getCorreo());
+        hayErrores |= validarTelefono(estudiante.getTelefono());
+        hayErrores |= validarContrasenia(contrasenia);
+        return !hayErrores;
     }
 
-    private void avisarSiFaltanCampos(Estudiante estudiante, String contrasenia) {
-        boolean faltanCampos = estudiante.getNombre().isEmpty()
-                || estudiante.getApellidoPaterno().isEmpty()
-                || estudiante.getMatricula().isEmpty()
-                || estudiante.getCorreo().isEmpty()
-                || estudiante.getTelefono().isEmpty()
-                || (!esEdicion() && contrasenia.isEmpty())
-                || estudiante.getGenero() == null;
-        if (faltanCampos) {
-            Utilidades.mostrarAlertaSimple(TITULO_REGISTRO, MENSAJE_CAMPOS_VACIOS,
-                    Alert.AlertType.WARNING);
+    private boolean validarMatricula(String matricula) {
+        if (matricula.isEmpty()) {
+            return marcarError(lblErrorMatricula, true, MENSAJE_CAMPO_OBLIGATORIO);
         }
+        return marcarError(lblErrorMatricula, !estudianteDM.isMatriculaValida(matricula),
+                "Matrícula inválida");
     }
 
-    private void mostrarDatosDuplicados(Estudiante estudiante, List<Estudiante> duplicados) {
-        List<String> camposDuplicados = new ArrayList<>();
+    private boolean validarCorreo(String correo) {
+        if (correo.isEmpty()) {
+            return marcarError(lblErrorCorreo, true, MENSAJE_CAMPO_OBLIGATORIO);
+        }
+        return marcarError(lblErrorCorreo, !estudianteDM.isCorreoValido(correo),
+                "Capture un correo con el formato nombre@dominio.com");
+    }
+
+    private boolean validarTelefono(String telefono) {
+        if (telefono.isEmpty()) {
+            return marcarError(lblErrorTelefono, true, MENSAJE_CAMPO_OBLIGATORIO);
+        }
+        return marcarError(lblErrorTelefono, !estudianteDM.isTelefonoValido(telefono),
+                "El teléfono debe tener 10 dígitos");
+    }
+
+    private boolean validarContrasenia(String contrasenia) {
+        if (contrasenia.isEmpty()) {
+            return marcarError(lblErrorContrasenia, !esEdicion(), MENSAJE_CAMPO_OBLIGATORIO);
+        }
+        return marcarError(lblErrorContrasenia, !estudianteDM.isContraseniaValida(contrasenia),
+                "La contraseña debe tener al menos 12 caracteres e incluir un número, una "
+                + "letra minúscula y un carácter especial, sin caracteres seriados");
+    }
+
+    private boolean hayDatosDuplicados(Estudiante estudiante, String nombreUsuario) {
+        boolean matriculaDuplicada = false;
+        boolean correoDuplicado = false;
+        boolean telefonoDuplicado = false;
+
+        List<Estudiante> duplicados = estudianteDAO.obtenerEstudiantesDuplicados(estudiante);
         for (Estudiante duplicado : duplicados) {
-            agregarCampoDuplicado(camposDuplicados, CAMPO_MATRICULA,
-                    esElMismoDato(duplicado.getMatricula(), estudiante.getMatricula()));
-            agregarCampoDuplicado(camposDuplicados, CAMPO_CORREO,
-                    esElMismoDato(duplicado.getCorreo(), estudiante.getCorreo()));
-            agregarCampoDuplicado(camposDuplicados, CAMPO_TELEFONO,
-                    esElMismoDato(duplicado.getTelefono(), estudiante.getTelefono()));
+            matriculaDuplicada |= esElMismoDato(duplicado.getMatricula(),
+                    estudiante.getMatricula());
+            correoDuplicado |= esElMismoDato(duplicado.getCorreo(), estudiante.getCorreo());
+            telefonoDuplicado |= esElMismoDato(duplicado.getTelefono(),
+                    estudiante.getTelefono());
         }
 
-        senialarCamposDuplicados(camposDuplicados);
-        String mensaje = camposDuplicados.isEmpty()
-                ? MENSAJE_DUPLICADOS_SIN_DETALLE
-                : String.format(FORMATO_DUPLICADOS,
-                        String.join(SEPARADOR_DE_CAMPOS, camposDuplicados));
-        Utilidades.mostrarAlertaSimple(TITULO_REGISTRO, mensaje, Alert.AlertType.WARNING);
+        boolean hayDuplicados = marcarError(lblErrorNombreUsuario,
+                estudianteDAO.existeNombreUsuario(nombreUsuario, obtenerIdDeLaCuenta()),
+                "Este usuario ya está registrado");
+        hayDuplicados |= marcarError(lblErrorMatricula, matriculaDuplicada,
+                "Esta matrícula ya está registrada");
+        hayDuplicados |= marcarError(lblErrorCorreo, correoDuplicado,
+                "Este correo ya está registrado");
+        hayDuplicados |= marcarError(lblErrorTelefono, telefonoDuplicado,
+                "Este teléfono ya está registrado");
+        return hayDuplicados;
     }
 
-    private void agregarCampoDuplicado(List<String> campos, String campo, boolean estaDuplicado) {
-        if (estaDuplicado && !campos.contains(campo)) {
-            campos.add(campo);
+    private boolean marcarError(Label etiqueta, boolean hayError, String mensaje) {
+        if (hayError) {
+            etiqueta.setText(mensaje);
         }
-    }
-
-    private void senialarCamposDuplicados(List<String> camposDuplicados) {
-        if (camposDuplicados.contains(CAMPO_MATRICULA)) {
-            lblErrorMatricula.setText(MENSAJE_DATO_REGISTRADO);
-            lblErrorMatricula.setVisible(true);
-        }
-        if (camposDuplicados.contains(CAMPO_CORREO)) {
-            lblErrorCorreo.setText(MENSAJE_DATO_REGISTRADO);
-            lblErrorCorreo.setVisible(true);
-        }
-        if (camposDuplicados.contains(CAMPO_TELEFONO)) {
-            lblErrorTelefono.setText(MENSAJE_DATO_REGISTRADO);
-            lblErrorTelefono.setVisible(true);
-        }
+        etiqueta.setVisible(hayError);
+        return hayError;
     }
 
     private boolean esElMismoDato(String datoGuardado, String datoCapturado) {
         return datoGuardado != null && datoGuardado.equalsIgnoreCase(datoCapturado);
-    }
-
-    private boolean hayMensajesDeErrorVisibles() {
-        return lblErrorNombre.isVisible() || lblErrorApellidoPaterno.isVisible()
-                || lblErrorMatricula.isVisible() || lblErrorCorreo.isVisible()
-                || lblErrorTelefono.isVisible() || lblErrorContrasenia.isVisible()
-                || lblErrorGenero.isVisible();
     }
 
     private void regresar() {
@@ -336,15 +340,11 @@ public class FXMLRegistroEstudianteControlador implements Initializable {
         escenario.close();
     }
 
-
-
     private void ocultarMensajesDeError() {
-        lblErrorMatricula.setText(MENSAJE_MATRICULA_INVALIDA);
-        lblErrorCorreo.setText(MENSAJE_CORREO_INVALIDO);
-        lblErrorTelefono.setText(MENSAJE_TELEFONO_INVALIDO);
         lblErrorNombre.setVisible(false);
         lblErrorApellidoPaterno.setVisible(false);
         lblErrorMatricula.setVisible(false);
+        lblErrorNombreUsuario.setVisible(false);
         lblErrorCorreo.setVisible(false);
         lblErrorTelefono.setVisible(false);
         lblErrorContrasenia.setVisible(false);

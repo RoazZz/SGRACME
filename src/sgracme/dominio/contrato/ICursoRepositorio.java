@@ -16,8 +16,10 @@ import sgracme.dominio.pojo.HorarioCurso;
 public interface ICursoRepositorio {
 
     List<Curso> obtenerCursos() throws RuntimeException;
+    
+    List<Curso> obtenerCursosActivos() throws RuntimeException;
 
-    List<Curso> buscarCursosPorNombre(String nombre) throws RuntimeException;
+    List<Curso> buscarCursosActivosPorNombre(String nombre) throws RuntimeException;
 
     Optional<Curso> obtenerCursoPorId(int idCurso) throws RuntimeException;
 

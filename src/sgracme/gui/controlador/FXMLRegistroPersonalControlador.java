@@ -4,7 +4,6 @@ import java.net.URL;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.regex.Pattern;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -34,8 +33,9 @@ public class FXMLRegistroPersonalControlador implements Initializable {
     private static final String TITULO_REGISTRO = "Registro de personal";
     private static final String MENSAJE_CAMPO_OBLIGATORIO = "Este campo es obligatorio";
     private static final String MENSAJE_FORMATO_INVALIDO = "Formato inválido";
+    private static final String MENSAJE_NOMBRE_INVALIDO = "Solo se permiten letras y espacios";
     private static final String MENSAJE_CORREO_INVALIDO = "Correo electrónico inválido";
-    private static final String MENSAJE_TELEFONO_INVALIDO = "Teléfono inválido";
+    private static final String MENSAJE_TELEFONO_INVALIDO = "Debe tener 10 dígitos";
     private static final String MENSAJE_CAMPOS_VACIOS = "faltan campos por llenar";
     private static final String MENSAJE_EXITO = "El personal se registró con éxito";
     private static final String MENSAJE_DATOS_DUPLICADOS = "El usuario, número de personal, "
@@ -51,10 +51,7 @@ public class FXMLRegistroPersonalControlador implements Initializable {
     private static final int LONGITUD_NUMERO_PERSONAL = 10;
     private static final int LONGITUD_USUARIO = 50;
     private static final int LONGITUD_CORREO = 254;
-    private static final int LONGITUD_TELEFONO = 20;
-
-    private static final Pattern PATRON_CORREO = Pattern.compile("^[^@\\s]+@[^@\\s]+$");
-    private static final Pattern PATRON_TELEFONO = Pattern.compile("^[0-9]+$");
+    private static final int LONGITUD_TELEFONO = 10;
 
     @FXML
     private TextField tfNombre;
@@ -88,8 +85,6 @@ public class FXMLRegistroPersonalControlador implements Initializable {
     private ComboBox<String> cbRol;
     @FXML
     private Label lblErrorRol;
-    @FXML
-    private Label lblContrasenia;
     @FXML
     private PasswordField pfContrasenia;
     @FXML
@@ -216,14 +211,24 @@ public class FXMLRegistroPersonalControlador implements Initializable {
         return hayVacios;
     }
 
-    private boolean hayFormatoInvalido(PersonalDTO datosRegistro) {
-        Personal personal = datosRegistro.getPersonal();
+    private boolean hayFormatoInvalido(PersonalDTO datos) {
+        Personal personal = datos.getPersonal();
 
-        boolean hayInvalidos = marcarError(lblErrorCorreo,
-                !PATRON_CORREO.matcher(personal.getCorreo()).matches(),
+        boolean hayInvalidos = marcarError(lblErrorNombre,
+                !personalDM.isNombreValido(personal.getNombre()),
+                MENSAJE_NOMBRE_INVALIDO);
+        hayInvalidos |= marcarError(lblErrorApellidoPaterno,
+                !personalDM.isNombreValido(personal.getApellidoPaterno()),
+                MENSAJE_NOMBRE_INVALIDO);
+        hayInvalidos |= marcarError(lblErrorApellidoMaterno,
+                !personal.getApellidoMaterno().isEmpty()
+                && !personalDM.isNombreValido(personal.getApellidoMaterno()),
+                MENSAJE_NOMBRE_INVALIDO);
+        hayInvalidos |= marcarError(lblErrorCorreo,
+                !personalDM.isCorreoValido(personal.getCorreo()),
                 MENSAJE_CORREO_INVALIDO);
         hayInvalidos |= marcarError(lblErrorTelefono,
-                !PATRON_TELEFONO.matcher(personal.getTelefono()).matches(),
+                !personalDM.isTelefonoValido(personal.getTelefono()),
                 MENSAJE_TELEFONO_INVALIDO);
         return hayInvalidos;
     }

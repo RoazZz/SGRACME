@@ -1,4 +1,5 @@
 package sgracme.dominio.pojo;
+import java.time.LocalDateTime;
 
 /**
  * Representa la cuenta con la que una persona accede al sistema.
@@ -11,6 +12,8 @@ public class Usuario {
     private String nombreUsuario;
     private String contrasenia;
     private int idRol;
+    private int intentosFallidos;
+    private LocalDateTime bloqueadoHasta;
 
     public Usuario() {
     }
@@ -44,6 +47,22 @@ public class Usuario {
 
     public void setContrasenia(String contrasenia) {
         this.contrasenia = contrasenia;
+    }
+    
+    public int getIntentosFallidos() {
+        return intentosFallidos;
+    }
+
+    public void setIntentosFallidos(int intentosFallidos) {
+        this.intentosFallidos = intentosFallidos;
+    }
+
+    public LocalDateTime getBloqueadoHasta() {
+        return bloqueadoHasta;
+    }
+
+    public void setBloqueadoHasta(LocalDateTime bloqueadoHasta) {
+        this.bloqueadoHasta = bloqueadoHasta;
     }
 
     public int getIdRol() {

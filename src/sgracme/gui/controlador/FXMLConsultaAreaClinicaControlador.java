@@ -151,4 +151,43 @@ public class FXMLConsultaAreaClinicaControlador implements Initializable {
                 "Error al intentar conectar con la base de datos. Por favor, inténtelo "
                 + "más tarde.", Alert.AlertType.ERROR);
     }
+
+    @FXML
+    private void editarArea(ActionEvent event) {
+        AreaClinicaDTO seleccionada = tvAreasClinicas.getSelectionModel().getSelectedItem();
+        if (seleccionada == null) {
+            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS,
+                    "Selecciona un área clínica de la tabla.", Alert.AlertType.WARNING);
+            return;
+        }
+        if (seleccionada.getEstado() != Estado.ACTIVO) {
+            Utilidades.mostrarAlertaSimple(TITULO_AREAS_CLINICAS,
+                    "El área clínica seleccionada está inactiva y no puede editarse.",
+                    Alert.AlertType.WARNING);
+            return;
+        }
+
+        try {
+            FXMLLoader cargador = new FXMLLoader(getClass().getResource(
+                    "/sgracme/gui/vista/FXMLEdicionAreaClinica.fxml"));
+            Parent vista = cargador.load();
+            FXMLEdicionAreaClinicaControlador controlador = cargador.getController();
+            if (!controlador.inicializarValores(seleccionada.getAreaClinica().getIdAreaClinica())) {
+                return;
+            }
+
+            Stage escenario = new Stage();
+            escenario.setScene(new Scene(vista));
+            escenario.initModality(Modality.APPLICATION_MODAL);
+            escenario.setTitle("SGRACME - Editar área clínica");
+            escenario.showAndWait();
+            cargarAreasClinicas();
+        } catch (IOException excepcion) {
+            REGISTRADOR.log(Level.SEVERE, "No se pudo cargar la edición del área clínica.",
+                    excepcion);
+            Utilidades.mostrarAlertaSimple(TITULO_ERROR,
+                    "No se pudo abrir la siguiente pantalla. Por favor, inténtelo más tarde.",
+                    Alert.AlertType.ERROR);
+        }
+    }
 }

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1"
+            prefWidth="550" prefHeight="400" styleClass="pantalla" fx:controller="sgracme.gui.controlador.FXMLEdicionAreaClinicaControlador">
+    <padding>
+        <Insets top="18" right="20" bottom="18" left="20"/>
+    </padding>
+    <top>
+        <VBox spacing="6">
+            <padding>
+                <Insets bottom="12"/>
+            </padding>
+            <Label fx:id="lblTitulo" text="Editar área clínica" styleClass="titulo"/>
+        </VBox>
+    </top>
+    <center>
+        <VBox spacing="8">
+            <Label text="Nombre"/>
+            <TextField fx:id="txtNombre"/>
+            <Label text="Descripción"/>
+            <TextArea fx:id="txtDescripcion" prefRowCount="4" wrapText="true"/>
+            <Label text="Límite de estudiantes"/>
+            <TextField fx:id="txtLimiteEstudiantes"/>
+        </VBox>
+    </center>
+    <bottom>
+        <VBox>
+            <padding>
+                <Insets top="12"/>
+            </padding>
+            <HBox alignment="CENTER_RIGHT" spacing="10">
+                <Button fx:id="btnEliminarArea" text="Eliminar área clínica"/>
+                <Button fx:id="btnCancelar" text="Cancelar"/>
+                <Button fx:id="btnGuardar" text="Guardar cambios"/>
+            </HBox>
+        </VBox>
+    </bottom>
+</BorderPane>

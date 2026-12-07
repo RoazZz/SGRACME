@@ -81,7 +81,9 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
         lblFecha.setText(FechaHoraSistema.hoy().format(FORMATO_FECHA));
         lblHora.setText(FechaHoraSistema.horaActual().format(FORMATO_HORA));
         iniciarReloj();
-        mostrarResidenciaDeHoy();
+        if (!mostrarResidenciaDeHoy()) {
+            return;
+        }
         actualizarBotonDeRegistro();
     }
 
@@ -125,19 +127,29 @@ public class FXMLRegistroAsistenciaControlador implements Initializable {
         reloj.play();
     }
 
-    private void mostrarResidenciaDeHoy() {
+    private boolean mostrarResidenciaDeHoy() {
         try {
             LocalDate hoy = FechaHoraSistema.hoy();
-            List<HorarioResidencia> horarios =
-                    residenciaDM.obtenerHorariosDeResidenciaVigente(idEstudiante, hoy);
+            List<HorarioResidencia> horarios
+                    = residenciaDM.obtenerHorariosDeResidenciaVigente(idEstudiante, hoy);
             HorarioResidencia horarioDeHoy = residenciaDM.buscarHorarioDelDia(horarios, hoy);
 
-            lblResidencia.setText(horarioDeHoy == null
-                    ? "Hoy no tienes residencia programada"
-                    : String.format("Residencia de hoy: de %s a %s",
-                            horarioDeHoy.getHoraEntrada(), horarioDeHoy.getHoraSalida()));
+            if (horarioDeHoy == null) {
+                lblResidencia.setText("Hoy no tienes residencia programada");
+                btnRegistrar.setDisable(true);
+                Utilidades.mostrarAlertaSimple(TITULO_ASISTENCIA,
+                        "No tiene un horario de residencia asignado para el día de hoy. "
+                        + "Acuda con el personal administrativo", Alert.AlertType.WARNING);
+                return false;
+            }
+
+            lblResidencia.setText(String.format("Residencia de hoy: de %s a %s",
+                    horarioDeHoy.getHoraEntrada(), horarioDeHoy.getHoraSalida()));
+            return true;
         } catch (RuntimeException excepcion) {
+            btnRegistrar.setDisable(true);
             avisarErrorDeBaseDeDatos("Falló la consulta del horario de residencia.", excepcion);
+            return false;
         }
     }
 

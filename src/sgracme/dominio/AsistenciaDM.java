@@ -160,7 +160,8 @@ public class AsistenciaDM {
 
     private void validarHoraContraElHorario(LocalTime hora, String estado,
             HorarioResidencia horarioDelDia) {
-        LocalTime horaPermitida = Asistencia.ESTADO_ENTRADA.equals(estado)
+        boolean esEntrada = Asistencia.ESTADO_ENTRADA.equals(estado);
+        LocalTime horaPermitida = esEntrada
                 ? horarioDelDia.getHoraEntrada()
                 : horarioDelDia.getHoraSalida();
 
@@ -168,7 +169,7 @@ public class AsistenciaDM {
             throw new IllegalStateException("Aún no puede realizar su registro, por favor espere "
                     + "a la hora permitida");
         }
-        if (hora.isAfter(horarioDelDia.getHoraSalida())) {
+        if (esEntrada && hora.isAfter(horarioDelDia.getHoraSalida())) {
             throw new IllegalStateException("Registro fuera del horario permitido. Debe solicitar "
                     + "al personal administrativo registrar su asistencia de forma extemporánea");
         }

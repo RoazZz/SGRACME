@@ -61,7 +61,20 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             + "SELECT 1 FROM residencia "
             + "WHERE residencia.id_estudiante = estudiante.id_estudiante) "
             + "ORDER BY matricula, id_estudiante";
+    
+    private static final String CONSULTAR_NOMBRE_USUARIO_DUPLICADO
+            = "SELECT 1 FROM usuario WHERE nombre_usuario = ? AND id_usuario <> ? LIMIT 1";
 
+    private static final String CONSULTAR_CUENTA_DEL_ESTUDIANTE
+            = "SELECT id_usuario, nombre_usuario, contrasenia, id_rol "
+            + "FROM usuario WHERE id_usuario = ?";
+
+    private static final String EDITAR_USUARIO
+            = "UPDATE usuario SET nombre_usuario = ? WHERE id_usuario = ?";
+
+    private static final String EDITAR_USUARIO_CON_CONTRASENIA
+            = "UPDATE usuario SET nombre_usuario = ?, contrasenia = ? WHERE id_usuario = ?";
+    
     private static final String EDITAR_ESTUDIANTE =
             "UPDATE estudiante "
             + "SET nombre = ?, apellido_paterno = ?, apellido_materno = ?, correo = ?, "
@@ -316,9 +329,78 @@ public class EstudianteDAO implements IEstudianteRepositorio {
     }
 
     @Override
-    public boolean editarEstudiante(Estudiante estudiante) throws RuntimeException {
-        try (Connection conexion = ConexionBD.obtenerConexion();
-                PreparedStatement sentencia = conexion.prepareStatement(EDITAR_ESTUDIANTE)) {
+    public boolean existeNombreUsuario(String nombreUsuario, int idUsuario)
+            throws RuntimeException {
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentencia
+                = conexion.prepareStatement(CONSULTAR_NOMBRE_USUARIO_DUPLICADO)) {
+            sentencia.setString(1, nombreUsuario);
+            sentencia.setInt(2, idUsuario);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                return resultado.next();
+            }
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al consultar el nombre de usuario duplicado",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
+        }
+    }
+
+    @Override
+    public Optional<Usuario> obtenerCuentaDelEstudiante(int idUsuario) throws RuntimeException {
+        try (Connection conexion = ConexionBD.obtenerConexion(); PreparedStatement sentencia
+                = conexion.prepareStatement(CONSULTAR_CUENTA_DEL_ESTUDIANTE)) {
+            sentencia.setInt(1, idUsuario);
+
+            try (ResultSet resultado = sentencia.executeQuery()) {
+                if (!resultado.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new Usuario(
+                        resultado.getInt("id_usuario"),
+                        resultado.getString("nombre_usuario"),
+                        resultado.getString("contrasenia"),
+                        resultado.getInt("id_rol")));
+            }
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al consultar la cuenta del estudiante",
+                    excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
+        }
+    }
+
+    @Override
+    public boolean editarEstudiante(Estudiante estudiante, Usuario usuario)
+            throws RuntimeException {
+        try (Connection conexion = ConexionBD.obtenerConexion()) {
+            conexion.setAutoCommit(false);
+
+            try {
+                boolean seActualizo = editarDatosDelEstudiante(conexion, estudiante)
+                        && editarCuentaDelEstudiante(conexion, estudiante.getIdUsuario(),
+                                usuario);
+                if (!seActualizo) {
+                    conexion.rollback();
+                    return false;
+                }
+
+                conexion.commit();
+                return true;
+            } catch (SQLException excepcionSQL) {
+                conexion.rollback();
+                throw excepcionSQL;
+            } finally {
+                conexion.setAutoCommit(true);
+            }
+        } catch (SQLException excepcionSQL) {
+            REGISTRADOR.log(Level.SEVERE, "Error al editar al estudiante", excepcionSQL);
+            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
+        }
+    }
+
+    private boolean editarDatosDelEstudiante(Connection conexion, Estudiante estudiante)
+            throws SQLException {
+        try (PreparedStatement sentencia = conexion.prepareStatement(EDITAR_ESTUDIANTE)) {
             sentencia.setString(1, estudiante.getNombre());
             sentencia.setString(2, estudiante.getApellidoPaterno());
             sentencia.setString(3, estudiante.getApellidoMaterno());
@@ -326,12 +408,26 @@ public class EstudianteDAO implements IEstudianteRepositorio {
             sentencia.setString(5, estudiante.getTelefono());
             sentencia.setString(6, estudiante.getGenero());
             sentencia.setInt(7, estudiante.getIdEstudiante());
+            return sentencia.executeUpdate() == 1;
+        }
+    }
 
-            int filasAfectadas = sentencia.executeUpdate();
-            return filasAfectadas == 1;
-        } catch (SQLException excepcionSQL) {
-            REGISTRADOR.log(Level.SEVERE, "Error al editar al estudiante", excepcionSQL);
-            throw new RuntimeException("Error de conexión con el almacenamiento", excepcionSQL);
+    private boolean editarCuentaDelEstudiante(Connection conexion, int idUsuario,
+            Usuario usuario) throws SQLException {
+        boolean cambiaLaContrasenia = usuario.getContrasenia() != null;
+        String consulta = cambiaLaContrasenia
+                ? EDITAR_USUARIO_CON_CONTRASENIA
+                : EDITAR_USUARIO;
+
+        try (PreparedStatement sentencia = conexion.prepareStatement(consulta)) {
+            sentencia.setString(1, usuario.getNombreUsuario());
+            if (cambiaLaContrasenia) {
+                sentencia.setString(2, usuario.getContrasenia());
+                sentencia.setInt(3, idUsuario);
+            } else {
+                sentencia.setInt(2, idUsuario);
+            }
+            return sentencia.executeUpdate() == 1;
         }
     }
 

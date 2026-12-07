@@ -52,17 +52,24 @@ public class BloqueHorario {
     private LocalTime horaFin;
     private Tipo tipo;
     private String actividad;
+    private boolean continuacionDelDiaAnterior;
 
     public BloqueHorario() {
     }
 
     public BloqueHorario(Dia dia, LocalTime horaInicio, LocalTime horaFin, Tipo tipo,
             String actividad) {
+        this(dia, horaInicio, horaFin, tipo, actividad, false);
+    }
+
+    public BloqueHorario(Dia dia, LocalTime horaInicio, LocalTime horaFin, Tipo tipo,
+            String actividad, boolean continuacionDelDiaAnterior) {
         this.dia = dia;
         this.horaInicio = horaInicio;
         this.horaFin = horaFin;
         this.tipo = tipo;
         this.actividad = actividad;
+        this.continuacionDelDiaAnterior = continuacionDelDiaAnterior;
     }
 
     public Dia getDia() {
@@ -103,5 +110,29 @@ public class BloqueHorario {
 
     public void setActividad(String actividad) {
         this.actividad = actividad;
+    }
+    public boolean isContinuacionDelDiaAnterior() {
+        return continuacionDelDiaAnterior;
+    }
+
+    public void setContinuacionDelDiaAnterior(boolean continuacionDelDiaAnterior) {
+        this.continuacionDelDiaAnterior = continuacionDelDiaAnterior;
+    }
+
+    public boolean cruzaLaMedianoche() {
+        return !horaFin.isAfter(horaInicio);
+    }
+
+    public boolean ocupaLaHora(int hora) {
+        if (!cruzaLaMedianoche()) {
+            return hora >= horaInicio.getHour() && hora < horaFinRedondeada();
+        }
+        return continuacionDelDiaAnterior
+                ? hora < horaFinRedondeada()
+                : hora >= horaInicio.getHour();
+    }
+
+    private int horaFinRedondeada() {
+        return horaFin.getMinute() > 0 ? horaFin.getHour() + 1 : horaFin.getHour();
     }
 }

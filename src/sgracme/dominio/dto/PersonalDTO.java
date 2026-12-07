@@ -5,7 +5,7 @@ import sgracme.dominio.pojo.Rol;
 import sgracme.dominio.pojo.Usuario;
 
 /**
- * Se centralizan los datos completos del personal (usuario y datos personales)
+ * Se centralizan los datos completos del personal (usuario, rol y datos personales)
  * @author Angel
  */
 public class PersonalDTO {

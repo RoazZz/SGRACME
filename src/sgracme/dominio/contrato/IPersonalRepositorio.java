@@ -1,6 +1,5 @@
 package sgracme.dominio.contrato;
 
-import java.sql.SQLException;
 import java.util.List;
 import sgracme.dominio.dto.PersonalDTO;
 
@@ -12,15 +11,17 @@ import sgracme.dominio.dto.PersonalDTO;
  */
 public interface IPersonalRepositorio {
 
-    boolean isPersonalDuplicado(PersonalDTO personalDTO) throws SQLException;
+    boolean isPersonalDuplicado(PersonalDTO personalDTO) throws RuntimeException;
 
-    int registrarPersonal(PersonalDTO personalDTO) throws SQLException;
+    int registrarPersonal(PersonalDTO personalDTO) throws RuntimeException;
 
     PersonalDTO consultarPersonal(int idPersonal) throws RuntimeException;
 
-    int actualizarPersonal(PersonalDTO personalDTO) throws SQLException;
+    int actualizarPersonal(PersonalDTO personalDTO) throws RuntimeException;
 
-    int inactivarPersonal(int idPersonal) throws SQLException;
+    boolean hasTutoradosAsignados(int idPersonal) throws RuntimeException;
+
+    int inactivarPersonal(int idPersonal) throws RuntimeException;
 
     List<PersonalDTO> consultarPersonal() throws RuntimeException;
 

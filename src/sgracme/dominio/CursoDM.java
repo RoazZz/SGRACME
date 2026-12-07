@@ -3,7 +3,6 @@ package sgracme.dominio;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import sgracme.utilidad.FechaHoraSistema;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -15,8 +14,13 @@ import sgracme.dominio.enumeracion.DiaSemana;
 import sgracme.dominio.enumeracion.Estado;
 import sgracme.dominio.pojo.Curso;
 import sgracme.dominio.pojo.HorarioCurso;
+import sgracme.utilidad.FechaHoraSistema;
 
-/** Aplica las reglas de registro, edición y conclusión de cursos. */
+/**
+ * Aplica las reglas de negocio del registro, edición y conclusión de cursos.
+ *
+ * @author Alejandro González Lara
+ */
 public class CursoDM {
 
     private final ICursoRepositorio contrato;
@@ -48,21 +52,33 @@ public class CursoDM {
             throw new IllegalArgumentException("La fecha de conclusión no puede ser futura.");
         }
         Optional<Curso> curso = contrato.obtenerCursoPorId(idCurso);
-        if (!curso.isPresent() || curso.get().getEstado() != Estado.ACTIVO
-                || curso.get().getFechaFin() == null
-                || !fechaActual.isAfter(curso.get().getFechaFin())) {
+        if (!curso.isPresent() || !puedeConcluirCurso(curso.get(), fechaActual)) {
             return false;
         }
         return contrato.concluirCurso(idCurso, fechaActual);
     }
 
+    public void validarDatosCurso(Curso curso, List<HorarioCurso> horarios) {
+        validarCursoYHorarios(curso, horarios);
+    }
+
+    public boolean haIniciadoCurso(Curso curso, List<HorarioCurso> horarios) {
+        LocalDateTime ahora = FechaHoraSistema.momentoActual();
+        return curso.getFechaInicio() != null && horarios.stream().anyMatch(horario ->
+                !primeraFecha(curso.getFechaInicio(), horario.getDiaSemana())
+                        .atTime(horario.getHoraInicio()).isAfter(ahora));
+    }
+
+    public boolean puedeConcluirCurso(Curso curso, LocalDate fechaActual) {
+        return curso != null && curso.getEstado() == Estado.ACTIVO
+                && curso.getFechaFin() != null && fechaActual != null
+                && !fechaActual.isAfter(FechaHoraSistema.hoy())
+                && fechaActual.isAfter(curso.getFechaFin());
+    }
+
     private void validarEdicion(Curso anterior, Curso nuevo, List<HorarioCurso> guardados,
             Map<DiaSemana, HorarioCurso> seleccionados) {
-        LocalDateTime ahora = FechaHoraSistema.momentoActual();
-        boolean iniciado = anterior.getFechaInicio() != null && guardados.stream().anyMatch(horario ->
-                !primeraFecha(anterior.getFechaInicio(), horario.getDiaSemana())
-                        .atTime(horario.getHoraInicio()).isAfter(ahora));
-        if (!iniciado) {
+        if (!haIniciadoCurso(anterior, guardados)) {
             return;
         }
         if (!anterior.getFechaInicio().equals(nuevo.getFechaInicio())
@@ -89,8 +105,11 @@ public class CursoDM {
         validarTexto(curso.getNombre(), 200, "nombre");
         validarTexto(curso.getDescripcion(), 255, "descripción");
         validarTexto(curso.getCapacitador(), 255, "capacitador");
-        if (curso.getCreditos() < 0 || curso.getLimiteEstudiantes() < 1) {
-            throw new IllegalArgumentException("Revisa los créditos y el límite de estudiantes.");
+        if (curso.getCreditos() < 0) {
+            throw new IllegalArgumentException("Los créditos deben ser mayores o iguales a cero.");
+        }
+        if (curso.getLimiteEstudiantes() < 1) {
+            throw new IllegalArgumentException("El límite de estudiantes debe ser mayor o igual a 1.");
         }
         if (curso.getFechaInicio() == null || curso.getFechaFin() == null
                 || curso.getFechaFin().isBefore(curso.getFechaInicio())) {
@@ -124,9 +143,12 @@ public class CursoDM {
     }
 
     private void validarTexto(String texto, int longitudMaxima, String campo) {
-        if (texto == null || texto.trim().isEmpty()
-                || texto.codePointCount(0, texto.length()) > longitudMaxima) {
-            throw new IllegalArgumentException("Revisa el campo " + campo + ".");
+        if (texto == null || texto.trim().isEmpty()) {
+            throw new IllegalArgumentException("Completa el campo " + campo + ".");
+        }
+        if (texto.codePointCount(0, texto.length()) > longitudMaxima) {
+            throw new IllegalArgumentException("El campo " + campo
+                    + " debe tener como máximo " + longitudMaxima + " caracteres.");
         }
     }
 

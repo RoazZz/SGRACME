@@ -71,6 +71,8 @@ public class FXMLEdicionPersonalControlador implements Initializable {
     @FXML
     private TextField tfNumeroPersonal;
     @FXML
+    private Label lblErrorNumeroPersonal;
+    @FXML
     private TextField tfCorreo;
     @FXML
     private Label lblErrorCorreo;
@@ -81,7 +83,11 @@ public class FXMLEdicionPersonalControlador implements Initializable {
     @FXML
     private TextField tfNombreUsuario;
     @FXML
+    private Label lblErrorNombreUsuario;
+    @FXML
     private ComboBox<String> cbRol;
+    @FXML
+    private Label lblErrorRol;
     @FXML
     private PasswordField pfContrasenia;
     @FXML
@@ -294,8 +300,11 @@ public class FXMLEdicionPersonalControlador implements Initializable {
         lblErrorNombre.setVisible(false);
         lblErrorApellidoPaterno.setVisible(false);
         lblErrorApellidoMaterno.setVisible(false);
+        lblErrorNumeroPersonal.setVisible(false);
         lblErrorCorreo.setVisible(false);
         lblErrorTelefono.setVisible(false);
+        lblErrorNombreUsuario.setVisible(false);
+        lblErrorRol.setVisible(false);
         lblErrorContrasenia.setVisible(false);
     }
 }

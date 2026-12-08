@@ -90,6 +90,7 @@ public class FXMLConsultaPersonalControlador implements Initializable {
         btnFiltrar.setOnAction(this::filtrar);
         btnRegresar.setOnAction(this::regresar);
         btnAsignarEstudiantes.setOnAction(this::asignarEstudiantes);
+        btnEditarPersonal.setOnAction(this::editarPersonal);
         
         SesionUsuario usuario = Sesion.getUsuarioAutenticado();
         boolean esCoordinador = usuario != null && usuario.isActivo()
